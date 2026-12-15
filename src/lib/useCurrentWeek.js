@@ -16,7 +16,7 @@ function fetchState() {
       })
       .then((state) => {
         if (!state || !state.week) throw new Error("Sleeper returned no week");
-        cache = { week: state.week, season: state.season, at: Date.now() };
+        cache = { week: state.week, season: state.season, seasonType: state.season_type || null, at: Date.now() };
         return cache;
       })
       .catch((err) => {
@@ -24,7 +24,7 @@ function fetchState() {
         // If we already know a week from earlier, keep using it (not cached
         // as fresh, so the next call tries again). If we have never known
         // the week, report an error instead of silently guessing Week 1.
-        if (cache) return { week: cache.week, season: cache.season, at: 0 };
+        if (cache) return { week: cache.week, season: cache.season, seasonType: cache.seasonType, at: 0 };
         return { week: null, season: null, at: 0, error: true };
       })
       .finally(() => {
@@ -61,6 +61,7 @@ export function useCurrentWeek() {
   return {
     week: state ? state.week : null,
     season: state ? state.season : null,
+    seasonType: state ? state.seasonType || null : null,
     loading: state === null,
     error: !!(state && state.error),
     retry,

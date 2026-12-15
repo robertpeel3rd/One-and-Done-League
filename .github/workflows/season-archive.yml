@@ -1,0 +1,52 @@
+name: Season archive
+
+# Saves the finished season (champion, final standings, weekly rankings, raw
+# backup) to Firestore once Week 18 is final. Runs every day in January and
+# the last days of December; most days it just reports "not final yet".
+# First save is "provisional"; about 2 days later it re-runs and marks it
+# "final". Writes only to seasonArchives; never changes live league data.
+# A downloadable JSON backup is attached to each run that saves something.
+#
+# Manual run: Actions > Season archive > Run workflow.
+#   dry_run = true  -> computes and prints the standings only, writes nothing
+#                      (works any time, so you can test it mid-season).
+on:
+  schedule:
+    - cron: "17 14 28-31 12 *"
+    - cron: "17 14 * 1 *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (print only, write nothing)"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+      force:
+        description: "Rewrite even if already final"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install firebase-admin
+      - run: node scripts/seasonArchive.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: season-archive-backup
+          path: season-archive-*.json
+          if-no-files-found: ignore
+          retention-days: 90

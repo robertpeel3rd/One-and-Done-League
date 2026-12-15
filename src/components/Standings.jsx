@@ -4,83 +4,59 @@ import { LoadError } from "./LoadError";
 import { useCurrentWeek } from "../lib/useCurrentWeek";
 import { useLeagueData } from "../lib/leagueDataContext";
 import { useOwnerFirstNames } from "../lib/useOwnerFirstNames";
-import { rankTeams, leaguePointsFromRanking } from "../lib/ranking";
+import { computeSeason } from "../lib/seasonStandings";
+import { useSeasonArchives } from "../lib/useSeasonArchives";
+import { latestArchive, bannerActive, trophiesForTeam, championOf } from "../lib/champions";
+import { ChampionBanner, Trophies } from "./Champion";
 import { Icon } from "./Icon";
 import { ShareButton } from "./ShareButton";
 import { buildShareImage, shareStamp } from "../lib/shareCard";
 
+// Standings use the season tiebreak order (League Points, then Weekly
+// first-place finishes, Weekly Points, touchdowns, yards); see
+// src/lib/seasonStandings.js.
+function sumWeeks(data, weeks) {
+  return computeSeason({ ...data, weeks }).standings;
+}
+
 export function Standings({ myTeamId, onOpenRace }) {
-  const { week: currentWeek, loading: weekLoading, error: weekError, retry: retryWeek } = useCurrentWeek();
+  const { week: currentWeek, season, seasonType, loading: weekLoading, error: weekError, retry: retryWeek } = useCurrentWeek();
+  const archives = useSeasonArchives();
   const ownerNames = useOwnerFirstNames();
   const [mode, setMode] = useState("current");
   const { teams, lineups, scoresByPlayer, overrides, loading } = useLeagueData();
 
-  // Reads a specific week's score for a player, using the weeklyPoints map
-  // (which preserves history across weeks) rather than the single top-level
-  // `points` field, which only ever reflects whichever week was most
-  // recently synced. Falls back to `.points` only for the live current
-  // week, in case that week's weeklyPoints entry hasn't been written yet.
-  function pointsForWeek(playerId, week) {
-    const doc = scoresByPlayer[playerId];
-    if (!doc) return 0;
-    if (doc.weeklyPoints && typeof doc.weeklyPoints[week] === "number") {
-      return doc.weeklyPoints[week];
-    }
-    // Only trust the single .points field if it was actually computed FOR
-    // this specific week (doc.week === week) -- not just because "week"
-    // happens to equal the app's notion of currentWeek. Confirmed bug
-    // (Sept 2026): before any real stats exist for a new week, .points
-    // still holds whatever week it was last genuinely synced for, so
-    // checking "week === currentWeek" alone served stale prior-week
-    // scores mislabeled as the new week's numbers.
-    if (doc.week === week) return doc.points || 0;
-    return 0;
-  }
-
-  function leaguePointsForWeek(week) {
-    const ranked = rankTeams({ teams, lineups, scoresByPlayer, week, getPoints: pointsForWeek });
-    return leaguePointsFromRanking(ranked, teams.length);
-  }
-
-  function leaguePointsForTeamWeek(teamId, week, computedMap) {
-    const overrideKey = `${teamId}_${week}`;
-    if (overrideKey in overrides) return overrides[overrideKey];
-    return computedMap[teamId] || 0;
-  }
-
-  function sumWeeks(weeks) {
-    const totals = {};
-    teams.forEach((t) => (totals[t.id] = 0));
-    weeks.forEach((week) => {
-      const computed = leaguePointsForWeek(week);
-      teams.forEach((t) => {
-        totals[t.id] += leaguePointsForTeamWeek(t.id, week, computed);
-      });
-    });
-    return teams.map((t) => ({ ...t, leaguePoints: totals[t.id] })).sort((a, b) => b.leaguePoints - a.leaguePoints);
-  }
-
   const currentStandings = useMemo(() => {
     if (teams.length === 0 || !currentWeek) return [];
     const completedWeeks = Array.from({ length: currentWeek - 1 }, (_, i) => i + 1);
-    return sumWeeks(completedWeeks);
+    return sumWeeks({ teams, lineups, scoresByPlayer, overrides }, completedWeeks);
   }, [teams, lineups, scoresByPlayer, currentWeek, overrides]);
 
   const liveStandings = useMemo(() => {
     if (teams.length === 0 || !currentWeek) return [];
     const weeksIncludingCurrent = Array.from({ length: currentWeek }, (_, i) => i + 1);
-    return sumWeeks(weeksIncludingCurrent);
+    return sumWeeks({ teams, lineups, scoresByPlayer, overrides }, weeksIncludingCurrent);
   }, [teams, lineups, scoresByPlayer, currentWeek, overrides]);
+
+  // Once a season is archived, show its final standings (all 18 weeks) with
+  // the champion banner, until the next regular season begins.
+  const finished = latestArchive(archives);
+  const finalView = Boolean(finished) && bannerActive(finished, season, seasonType);
+  const finalStandings = useMemo(() => {
+    if (!finalView || teams.length === 0) return [];
+    return sumWeeks({ teams, lineups, scoresByPlayer, overrides }, Array.from({ length: 18 }, (_, i) => i + 1));
+  }, [finalView, teams, lineups, scoresByPlayer, overrides]);
 
   if (weekError) return <LoadError message="Couldn't load the current NFL week. Check your connection and try again." onRetry={retryWeek} />;
 
   if (loading || weekLoading) return <Loading>Loading standings...</Loading>;
   if (teams.length === 0) return <p>No teams yet.</p>;
 
-  const standings = mode === "current" ? currentStandings : liveStandings;
+  const standings = finalView ? finalStandings : mode === "current" ? currentStandings : liveStandings;
 
   return (
     <div style={{ maxWidth: 480 }}>
+      {!finalView && (
       <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         <button className="btn-compact" onClick={() => setMode("current")} style={{ fontWeight: mode === "current" ? 700 : 400 }}>
           Current Standings
@@ -89,12 +65,17 @@ export function Standings({ myTeamId, onOpenRace }) {
           Live Standings
         </button>
       </div>
+      )}
 
       <p style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 0 }}>
-        {mode === "current"
+        {finalView
+          ? `Final ${finished.season} standings`
+          : mode === "current"
           ? `League Points from completed weeks (through Week ${currentWeek - 1 || 0}).`
           : `League Points through completed weeks, plus what Week ${currentWeek} would add if it ended right now. Updates automatically.`}
       </p>
+
+      {finalView && <ChampionBanner archive={finished} />}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {standings.map((t, i) => {
@@ -132,6 +113,7 @@ export function Standings({ myTeamId, onOpenRace }) {
               >
                 <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
                   {t.name}
+                  <Trophies count={trophiesForTeam(archives, t)} />
                   {ownerNames[t.ownerUid] && (
                     <span
                       style={{
@@ -209,9 +191,12 @@ export function Standings({ myTeamId, onOpenRace }) {
           filename={`one-and-done-standings-${mode === "current" ? "week-" + (currentWeek - 1) : "live"}.png`}
           makeImage={() =>
             buildShareImage({
-              title: "Standings",
+              title: finalView ? "Final Standings" : "Standings",
+              banner: finalView ? { label: `${finished.season} CHAMPION`, name: championOf(finished).name } : null,
               subtitle:
-                mode === "current"
+                finalView
+                  ? `Final ${finished.season} League Points`
+                  : mode === "current"
                   ? currentWeek > 1
                     ? `League Points through Week ${currentWeek - 1}`
                     : "No completed weeks yet"
@@ -221,6 +206,7 @@ export function Standings({ myTeamId, onOpenRace }) {
                 name: t.name,
                 owner: ownerNames[t.ownerUid] || "",
                 value: t.leaguePoints,
+                trophies: trophiesForTeam(archives, t),
               })),
               kind: "points",
               host: window.location.host,

@@ -1,40 +1,22 @@
 // League Points for every completed week, plus cumulative totals and rank
 // after each week, using the same ranking rules as the Standings tab
-// (ranking.js tie-breakers, commissioner overrides). Used by the Standings
+// (season tiebreak order, commissioner overrides). Used by the Standings
 // Race chart.
-import { rankTeams, leaguePointsFromRanking } from "./ranking.js";
-
-// Same rule as Standings: prefer the per-week map; only trust the single
-// `points` field when it was computed for that exact week.
-function pointsForWeek(scoresByPlayer, playerId, week) {
-  const doc = scoresByPlayer[playerId];
-  if (!doc) return 0;
-  if (doc.weeklyPoints && typeof doc.weeklyPoints[week] === "number") return doc.weeklyPoints[week];
-  if (doc.week === week) return doc.points || 0;
-  return 0;
-}
+import { weeklyTable, standingsFromTable } from "./seasonStandings.js";
 
 // Returns { cum, rank } where cum[w][i] is team i's total League Points after
-// week w+1 and rank[w][i] is its 1-based position (ties keep team order, the
-// same as the Standings tab).
+// week w+1 and rank[w][i] is its 1-based position, using the season tiebreak
+// order (seasonStandings.js), the same as the Standings tab.
 export function computeHistory({ teams, lineups, scoresByPlayer, overrides, throughWeek }) {
-  const totals = teams.map(() => 0);
+  const weeks = Array.from({ length: throughWeek }, (_, i) => i + 1);
+  const table = weeklyTable({ teams, lineups, scoresByPlayer, overrides, weeks });
   const cum = [];
   const rank = [];
-  for (let week = 1; week <= throughWeek; week++) {
-    const ranked = rankTeams({
-      teams, lineups, scoresByPlayer, week,
-      getPoints: (pid, w) => pointsForWeek(scoresByPlayer, pid, w),
-    });
-    const computed = leaguePointsFromRanking(ranked, teams.length);
-    teams.forEach((t, i) => {
-      const key = `${t.id}_${week}`;
-      totals[i] += key in overrides ? overrides[key] : computed[t.id] || 0;
-    });
-    cum.push(totals.slice());
-    const order = totals.map((_, i) => i).sort((a, b) => totals[b] - totals[a] || a - b);
+  for (let w = 1; w <= throughWeek; w++) {
+    const standings = standingsFromTable(teams, table.slice(0, w));
+    cum.push(teams.map((t) => standings.find((s) => s.id === t.id).leaguePoints));
     const r = new Array(teams.length);
-    order.forEach((teamIndex, pos) => (r[teamIndex] = pos + 1));
+    standings.forEach((s, pos) => (r[s.index] = pos + 1));
     rank.push(r);
   }
   return { cum, rank };

@@ -21,6 +21,8 @@ const ICONS = {
   "player-pause": "<path d=\"M6 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\" /> <path d=\"M14 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z\" />",
   "arrow-left": "<path d=\"M5 12l14 0\" /> <path d=\"M5 12l6 6\" /> <path d=\"M5 12l6 -6\" />",
   "share": "<path d=\"M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2v-6\" /> <path d=\"M12 3v13\" /> <path d=\"M8 7l4 -4l4 4\" />",
+  "trophy": "<path d=\"M8 21l8 0\" /> <path d=\"M12 17l0 4\" /> <path d=\"M7 4l10 0\" /> <path d=\"M17 4v8a5 5 0 0 1 -10 0v-8\" /> <path d=\"M5 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M19 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />",
+  "chevron-right": "<path d=\"M9 6l6 6l-6 6\" />",
   "chevron-up": "<path d=\"M6 15l6 -6l6 6\" />",
   "chevron-down": "<path d=\"M6 9l6 6l6 -6\" />",
 };

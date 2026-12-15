@@ -10,12 +10,16 @@ import { ShareButton } from "./ShareButton";
 import { buildShareImage, shareStamp } from "../lib/shareCard";
 import { Icon } from "./Icon";
 import { rankTeams } from "../lib/ranking";
+import { useSeasonArchives } from "../lib/useSeasonArchives";
+import { trophiesForTeam } from "../lib/champions";
+import { Trophies } from "./Champion";
 
 const SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DST"];
 
 export function WeeklyScoring({ myTeamId }) {
   const { week: currentWeek, loading: weekLoading, error: weekError, retry: retryWeek } = useCurrentWeek();
   const ownerNames = useOwnerFirstNames();
+  const archives = useSeasonArchives();
   const [selectedWeek, setSelectedWeek] = useState(null);
   const { teams, players, lineups, scoresByPlayer, loading } = useLeagueData();
   const [expandedTeamId, setExpandedTeamId] = useState(null);
@@ -164,6 +168,7 @@ export function WeeklyScoring({ myTeamId }) {
                 >
                   <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
                     {team.name}
+                    <Trophies count={trophiesForTeam(archives, team)} />
                     <Icon
                       name={isExpanded ? "chevron-up" : "chevron-down"}
                       style={{ fontSize: 13, marginLeft: 6, verticalAlign: -1 }}
@@ -254,6 +259,7 @@ export function WeeklyScoring({ myTeamId }) {
                 owner: ownerNames[team.ownerUid] || "",
                 value: total,
                 tag: tiebreakerWin ? "TIEBREAKER" : "",
+                trophies: trophiesForTeam(archives, team),
               })),
               kind: "score",
               dividerAfter: cutoff > 0 ? cutoff : null,

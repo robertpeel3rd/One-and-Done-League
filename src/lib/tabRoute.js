@@ -10,6 +10,7 @@ const TAB_SLUGS = {
   "Used Players": "used-players",
   About: "about",
   Legend: "legend",
+  "League History": "league-history",
   Commissioner: "commissioner",
 };
 

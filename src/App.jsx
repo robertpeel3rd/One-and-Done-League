@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Loading } from "./components/Loading";
 import { doc, getDoc } from "firebase/firestore";
 import "./App.css";
 import { db } from "./lib/firebase";
@@ -14,6 +13,9 @@ import { UsedPlayers } from "./components/UsedPlayers";
 import { CommissionerTab } from "./components/CommissionerTab";
 import { About } from "./components/About";
 import { Legend } from "./components/Legend";
+import { LeagueHistory } from "./components/LeagueHistory";
+import { ChampionPopup } from "./components/ChampionPopup";
+import { AuthLoading } from "./components/AuthLoading";
 import { BottomNav } from "./components/BottomNav";
 import { MoreMenu } from "./components/MoreMenu";
 import { LeagueDataProvider } from "./components/LeagueDataProvider";
@@ -22,7 +24,7 @@ import { signInWithGoogle } from "./lib/firebase";
 import { tabFromHash, hashForTab } from "./lib/tabRoute";
 
 const MAIN_TABS = ["Standings", "Weekly Scoring", "Detailed Scoring", "My Lineup", "More"];
-const MORE_OPTIONS = ["Used Players", "About", "Legend"];
+const MORE_OPTIONS = ["Used Players", "League History", "About", "Legend"];
 
 function App() {
   const { user, loading } = useAuth();
@@ -70,7 +72,7 @@ function App() {
   }, [user]);
 
   if (loading) {
-    return <Loading style={{ padding: "1rem" }}>Loading...</Loading>;
+    return <AuthLoading />;
   }
 
   const moreOptions = isCommissioner ? [...MORE_OPTIONS, "Commissioner"] : MORE_OPTIONS;
@@ -136,6 +138,7 @@ function App() {
                 {activeTab === "Detailed Scoring" && <DetailedScoring myTeamId={team.id} />}
                 {activeTab === "My Lineup" && <RosterBuilder team={team} />}
                 {activeTab === "Used Players" && <UsedPlayers team={team} />}
+                {activeTab === "League History" && <LeagueHistory />}
                 {activeTab === "About" && <About user={user} />}
                 {activeTab === "Legend" && <Legend />}
                 {activeTab === "Commissioner" && <CommissionerTab user={user} />}
@@ -144,6 +147,8 @@ function App() {
           </>
         )}
       </div>
+
+      {user && team && <ChampionPopup myUid={user.uid} myTeamId={team.id} />}
 
       {user && team && moreOpen && (
         <MoreMenu options={moreOptions} onSelect={handleMoreSelect} />

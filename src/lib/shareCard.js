@@ -85,7 +85,39 @@ function spaced(ctx, text, x, y, spacing) {
 // rows: [{ rank, name, owner, value, tag }]; kind: "points" (big number with a
 // "League Points" label) or "score" (bold number). dividerAfter: index after
 // which the in/out-of-the-points divider is drawn (or null).
-export async function buildShareImage({ title, subtitle, rows, kind, dividerAfter = null, host, when }) {
+const TROPHY_PATH =
+  "M8 21l8 0 M12 17l0 4 M7 4l10 0 M17 4v8a5 5 0 0 1 -10 0v-8 M5 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M19 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0";
+const GOLD = "#b7791f";
+
+// One gold trophy per title up to 3, then a single trophy with "x4", "x5"...
+// Returns the width used.
+function drawTrophies(ctx, x, y, count, size = 15) {
+  const path = new Path2D(TROPHY_PATH);
+  const icons = count > 3 ? 1 : count;
+  ctx.save();
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (let i = 0; i < icons; i++) {
+    ctx.save();
+    ctx.translate(x + i * (size + 1), y);
+    ctx.scale(size / 24, size / 24);
+    ctx.stroke(path);
+    ctx.restore();
+  }
+  let w = icons * (size + 1);
+  if (count > 3) {
+    ctx.fillStyle = GOLD;
+    ctx.font = `700 12px ${FONT}`;
+    ctx.fillText(`×${count}`, x + w + 1, y + size - 3);
+    w += ctx.measureText(`×${count}`).width + 2;
+  }
+  ctx.restore();
+  return w;
+}
+
+export async function buildShareImage({ title, subtitle, rows, kind, dividerAfter = null, host, when, banner = null }) {
   const logo = await loadLogo();
   const measure = document.createElement("canvas").getContext("2d");
 
@@ -102,7 +134,8 @@ export async function buildShareImage({ title, subtitle, rows, kind, dividerAfte
     return { ...r, lines, h };
   });
 
-  const headerH = 150;
+  const bannerH = banner ? 66 : 0;
+  const headerH = 150 + bannerH;
   const gap = 8;
   let listH = 0;
   laid.forEach((r, i) => {
@@ -138,6 +171,23 @@ export async function buildShareImage({ title, subtitle, rows, kind, dividerAfte
   ctx.font = `400 13px ${FONT}`;
   ctx.fillText(subtitle, PAD, 124);
 
+  // Champion banner (bold gold).
+  if (banner) {
+    const by = 138;
+    roundRect(ctx, PAD, by, W - PAD * 2, 56, 10);
+    ctx.fillStyle = "#fdf0cf";
+    ctx.fill();
+    ctx.strokeStyle = "#e8c766";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    drawTrophies(ctx, PAD + 14, by + 14, 1, 28);
+    ctx.fillStyle = "#5c3d00";
+    ctx.font = `600 10px ${FONT}`;
+    spaced(ctx, banner.label, PAD + 56, by + 22, 1.6);
+    ctx.font = `700 20px ${FONT}`;
+    ctx.fillText(banner.name, PAD + 56, by + 44);
+  }
+
   // Rows.
   let y = headerH - 6;
   laid.forEach((r, i) => {
@@ -171,6 +221,12 @@ export async function buildShareImage({ title, subtitle, rows, kind, dividerAfte
       ctx.fillStyle = C.secondary;
       ctx.font = `400 10px ${FONT}`;
       ctx.fillText(r.owner, rowX + 11, ty - 2);
+    }
+    if (r.trophies) {
+      ctx.font = `400 15px ${FONT}`;
+      const lastLine = r.lines[r.lines.length - 1] || "";
+      const tw = ctx.measureText(lastLine).width;
+      drawTrophies(ctx, rowX + 11 + tw + 6, ty - 18 - 11, r.trophies, 14);
     }
 
     // Value
