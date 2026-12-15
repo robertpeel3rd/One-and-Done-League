@@ -140,10 +140,7 @@ export function UsedPlayers({ team }) {
                 return (
                   <tr key={r.pos}>
                     <td>{r.pos}</td>
-                    <td>
-                      {r.you === null ? "—" : r.you.toFixed(1)}
-                      <small>{r.starts} {r.starts === 1 ? "start" : "starts"}</small>
-                    </td>
+                    <td>{r.you === null ? "—" : r.you.toFixed(1)}</td>
                     <td>{r.league === null ? "—" : r.league.toFixed(1)}</td>
                     <td className={d === null || d === 0 ? "up-eq" : d > 0 ? "up-pos" : "up-neg"}>
                       {d === null ? "—" : d === 0 ? "0.0" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}`}

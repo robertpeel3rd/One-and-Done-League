@@ -255,13 +255,12 @@ html.xmas body { background: transparent; }
 .champ-continue:focus-visible { outline: 2px solid #e8c766; outline-offset: 2px; }
 
 /* Used Players: points per start card */
-.up-card { margin-top: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 12px 6px; margin-bottom: 14px; background: var(--surface-1); }
-.up-card h4 { margin: 0 0 6px; font-size: 15px; }
+.up-card { margin-top: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px 4px; margin-bottom: 14px; background: var(--surface-1); text-align: left; }
+.up-card h4 { margin: 0 0 4px; font-size: 15px; text-align: left; }
 .up-card table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .up-card th { font-size: 11px; font-weight: 500; color: var(--text-muted); text-align: right; padding: 3px 4px; }
-.up-card td { padding: 5px 4px; text-align: right; border-top: 0.5px solid var(--border); }
+.up-card td { padding: 6px 4px; text-align: right; border-top: 0.5px solid var(--border); line-height: 1.2; }
 .up-card th:first-child, .up-card td:first-child { text-align: left; }
-.up-card td small { display: block; font-size: 10px; line-height: 1; color: var(--text-muted); }
 .up-pos { color: #1c7c43; font-weight: 700; }
 .up-neg { color: #b3382c; font-weight: 700; }
 .up-eq { color: var(--text-muted); }
