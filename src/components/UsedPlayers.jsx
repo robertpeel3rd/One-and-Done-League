@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Loading } from "./Loading";
 import { LoadError } from "./LoadError";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
@@ -80,7 +81,7 @@ export function UsedPlayers({ team }) {
 
   if (loadError) return <LoadError message="Couldn't load your used players. Check your connection and try again." onRetry={() => setAttempt((n) => n + 1)} />;
 
-  if (loading || leagueLoading) return <p>Loading used players...</p>;
+  if (loading || leagueLoading) return <Loading>Loading used players...</Loading>;
 
   if (orderedPositions.length === 0) {
     return <p style={{ color: "var(--text-muted)" }}>No players used yet this season.</p>;

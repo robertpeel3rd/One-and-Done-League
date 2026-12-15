@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Loading } from "./Loading";
 import {
   doc,
   getDoc,
@@ -198,7 +199,7 @@ export function CommissionerTab({ user }) {
     alert("League Points override saved.");
   }
 
-  if (loading) return <p>Loading commissioner tools...</p>;
+  if (loading) return <Loading>Loading commissioner tools...</Loading>;
 
   if (!settings) {
     return (

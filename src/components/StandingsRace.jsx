@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Loading } from "./Loading";
 import { LoadError } from "./LoadError";
 import { Icon } from "./Icon";
 import { useCurrentWeek } from "../lib/useCurrentWeek";
@@ -70,7 +71,7 @@ export function StandingsRace({ myTeamId, onBack }) {
   }, [playing, history]);
 
   if (weekError) return <LoadError message="Couldn't load the current NFL week. Check your connection and try again." onRetry={retryWeek} />;
-  if (loading || weekLoading) return <p>Loading Standings Race...</p>;
+  if (loading || weekLoading) return <Loading>Loading Standings Race...</Loading>;
 
   const header = (
     <>

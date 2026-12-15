@@ -151,3 +151,45 @@ a {
   90% { transform: translateX(2px) rotate(0.5deg); }
   100% { transform: translateX(0) rotate(0deg); }
 }
+
+/* Christmas week: Santa's flight (see SantaFlight.jsx) */
+.santa-lane {
+  position: fixed;
+  left: 0;
+  top: 110px;
+  width: 100%;
+  height: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.santa-bob {
+  animation: santa-bob 1.1s ease-in-out infinite;
+}
+.santa-fly {
+  animation: santa-fly 6.5s linear forwards;
+  will-change: transform;
+}
+@keyframes santa-fly {
+  from { transform: translateX(-280px); }
+  to { transform: translateX(calc(100vw + 40px)); }
+}
+@keyframes santa-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+.deer-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: deer-leg 0.45s ease-in-out infinite;
+}
+.deer-leg-a { animation-delay: 0s; }
+.deer-leg-b { animation-delay: -0.225s; }
+@keyframes deer-leg {
+  0%, 100% { transform: rotate(-16deg); }
+  50% { transform: rotate(16deg); }
+}
+
+/* Christmas week: the page color moves from <body> to <html> so the snow
+   canvas (z-index -1) shows on the plain background, behind all content. */
+html.xmas { background: var(--surface-0); }
+html.xmas body { background: transparent; }

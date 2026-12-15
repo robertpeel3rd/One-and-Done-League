@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Loading } from "./components/Loading";
 import { doc, getDoc } from "firebase/firestore";
 import "./App.css";
 import { db } from "./lib/firebase";
@@ -69,7 +70,7 @@ function App() {
   }, [user]);
 
   if (loading) {
-    return <p style={{ padding: "1rem" }}>Loading...</p>;
+    return <Loading style={{ padding: "1rem" }}>Loading...</Loading>;
   }
 
   const moreOptions = isCommissioner ? [...MORE_OPTIONS, "Commissioner"] : MORE_OPTIONS;

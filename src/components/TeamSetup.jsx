@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Loading } from "./Loading";
 import {
   collection,
   query,
@@ -72,7 +73,7 @@ export function TeamSetup({ user, onTeamReady }) {
   }
 
   if (loading) {
-    return <p>Loading your team...</p>;
+    return <Loading>Loading your team...</Loading>;
   }
 
   if (lookupFailed) {

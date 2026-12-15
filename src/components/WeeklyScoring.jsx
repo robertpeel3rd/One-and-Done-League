@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { Loading } from "./Loading";
 import { LoadError } from "./LoadError";
 import { useCurrentWeek } from "../lib/useCurrentWeek";
 import { useLeagueData } from "../lib/leagueDataContext";
@@ -75,7 +76,7 @@ export function WeeklyScoring({ myTeamId }) {
 
   if (weekError) return <LoadError message="Couldn't load the current NFL week. Check your connection and try again." onRetry={retryWeek} />;
 
-  if (loading || weekLoading || selectedWeek === null) return <p>Loading weekly scoring...</p>;
+  if (loading || weekLoading || selectedWeek === null) return <Loading>Loading weekly scoring...</Loading>;
   if (teams.length === 0) return <p>No teams yet.</p>;
 
   const cutoff = Math.floor(teams.length / 2);

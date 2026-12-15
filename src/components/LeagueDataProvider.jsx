@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startBusy, stopBusy } from "../lib/busy";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { LeagueDataContext } from "../lib/leagueDataContext";
@@ -71,6 +72,7 @@ export function LeagueDataProvider({ enabled, children }) {
       rerunRef.current = true;
       return inflightRef.current;
     }
+    startBusy();
     const p = (async () => {
       do {
         rerunRef.current = false;
@@ -86,6 +88,7 @@ export function LeagueDataProvider({ enabled, children }) {
         }
       } while (rerunRef.current);
       inflightRef.current = null;
+      stopBusy();
     })();
     inflightRef.current = p;
     return p;

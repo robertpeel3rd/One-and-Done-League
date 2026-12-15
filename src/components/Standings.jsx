@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Loading } from "./Loading";
 import { LoadError } from "./LoadError";
 import { useCurrentWeek } from "../lib/useCurrentWeek";
 import { useLeagueData } from "../lib/leagueDataContext";
@@ -73,7 +74,7 @@ export function Standings({ myTeamId, onOpenRace }) {
 
   if (weekError) return <LoadError message="Couldn't load the current NFL week. Check your connection and try again." onRetry={retryWeek} />;
 
-  if (loading || weekLoading) return <p>Loading standings...</p>;
+  if (loading || weekLoading) return <Loading>Loading standings...</Loading>;
   if (teams.length === 0) return <p>No teams yet.</p>;
 
   const standings = mode === "current" ? currentStandings : liveStandings;

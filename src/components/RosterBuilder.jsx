@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Loading } from "./Loading";
 import {
   collection,
   doc,
@@ -443,7 +444,7 @@ export function RosterBuilder({ team }) {
 
   if (loadError) return <LoadError message="Couldn't load your lineup. Check your connection and try again." onRetry={() => setLoadAttempt((n) => n + 1)} />;
 
-  if (weekLoading || loading || leagueLoading || selectedWeek === null) return <p>Loading your lineup...</p>;
+  if (weekLoading || loading || leagueLoading || selectedWeek === null) return <Loading>Loading your lineup...</Loading>;
 
   // Players in this lineup who are Out/IR and whose game hasn't started yet
   // (once it starts the pick is locked, so the warning disappears).
