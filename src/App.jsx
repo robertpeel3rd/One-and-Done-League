@@ -16,6 +16,7 @@ import { Legend } from "./components/Legend";
 import { LeagueHistory } from "./components/LeagueHistory";
 import { ChampionPopup } from "./components/ChampionPopup";
 import { AuthLoading } from "./components/AuthLoading";
+import { ConfirmReturn } from "./components/ConfirmReturn";
 import { BottomNav } from "./components/BottomNav";
 import { MoreMenu } from "./components/MoreMenu";
 import { LeagueDataProvider } from "./components/LeagueDataProvider";
@@ -132,6 +133,7 @@ function App() {
 
             {team && (
               <div style={{ marginTop: "1.25rem" }}>
+                <ConfirmReturn team={team} />
                 {activeTab === "Standings" && <Standings myTeamId={team.id} onOpenRace={() => goToTab("Standings Race")} />}
                 {activeTab === "Standings Race" && <StandingsRace myTeamId={team.id} onBack={() => goToTab("Standings")} />}
                 {activeTab === "Weekly Scoring" && <WeeklyScoring myTeamId={team.id} />}

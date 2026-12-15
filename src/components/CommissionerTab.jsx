@@ -15,6 +15,8 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { docSeason, leagueSeason } from "../lib/season";
+import { NewSeasonPanel } from "./NewSeasonPanel";
 
 const SLOTS = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DST"];
 
@@ -123,6 +125,7 @@ export function CommissionerTab({ user }) {
     const snap = await getDocs(q);
     for (const d of snap.docs) {
       const data = d.data();
+      if (docSeason(data) !== leagueSeason(settings)) continue;
       if (data.week === excludeWeek) continue;
       const usedHere = Object.values(data.slots || {}).includes(playerId);
       if (usedHere) return data.week;
@@ -141,15 +144,19 @@ export function CommissionerTab({ user }) {
     }
     const lineupId = `${overrideTeamId}_${overrideWeek}`;
     const existing = await getDoc(doc(db, "lineups", lineupId));
-    const currentSlots = existing.exists() ? existing.data().slots || {} : {};
+    // Only build on an existing lineup if it belongs to the current season;
+    // a leftover record from last season must never be merged into.
+    const sameSeason = existing.exists() && docSeason(existing.data()) === leagueSeason(settings);
+    const currentSlots = sameSeason ? existing.data().slots || {} : {};
     await setDoc(
       doc(db, "lineups", lineupId),
       {
         teamId: overrideTeamId,
         week: overrideWeek,
+        season: leagueSeason(settings),
         slots: { ...currentSlots, [overrideSlot]: overridePlayerId },
       },
-      { merge: true }
+      { merge: sameSeason }
     );
     setOverridePlayerId("");
     alert("Lineup override saved.");
@@ -193,6 +200,7 @@ export function CommissionerTab({ user }) {
     await setDoc(doc(db, "leaguePointOverrides", overrideId), {
       teamId: pointsTeamId,
       week: pointsWeek,
+      season: leagueSeason(settings),
       leaguePoints: Number(pointsValue),
     });
     setPointsValue("");
@@ -380,6 +388,8 @@ export function CommissionerTab({ user }) {
           )}
         </div>
       </section>
+
+      <NewSeasonPanel settings={settings} teams={teams} ownerEmails={ownerEmails} onChanged={loadEverything} />
 
       <section>
         <h3 style={{ marginBottom: 8 }}>Roster slots</h3>

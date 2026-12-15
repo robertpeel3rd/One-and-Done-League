@@ -253,3 +253,14 @@ html.xmas body { background: transparent; }
   .champ-banner > svg, .trophies { color: #e0a93b; }
 }
 .champ-continue:focus-visible { outline: 2px solid #e8c766; outline-offset: 2px; }
+
+.tag { font-size: 10px; font-weight: 400; border: 1px solid var(--border-strong); color: var(--text-secondary); border-radius: 999px; padding: 0 7px; margin-left: 6px; white-space: nowrap; vertical-align: 1px; }
+.tag-ok { border-color: #1c8a4b; color: #1c8a4b; }
+.confirm-card { background: #fdf0cf; border: 1px solid #e8c766; color: #5c3d00; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; text-align: left; }
+.confirm-card b { font-size: 17px; }
+@media (prefers-color-scheme: dark) { .confirm-card { background: rgba(183,121,31,.2); border-color: #b7791f; color: #f6dfa2; } }
+.history-week { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; background: var(--surface-1); border: none; border-radius: var(--radius); color: inherit; min-height: 0; font-size: 14px; }
+.history-week-detail { padding: 6px 12px 8px; background: var(--surface-1); border-radius: 0 0 var(--radius) var(--radius); margin-top: -4px; }
+.history-stats { width: 100%; border-collapse: collapse; font-size: 13px; }
+.history-stats th, .history-stats td { padding: 5px 6px; text-align: right; border-bottom: 0.5px solid var(--border); font-weight: 400; }
+.history-stats th { color: var(--text-secondary); font-size: 11px; }

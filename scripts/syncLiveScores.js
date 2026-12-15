@@ -32,6 +32,7 @@
 //   FIREBASE_SERVICE_ACCOUNT
 
 import admin from "firebase-admin";
+import { ensureSeason } from "./seasonGuard.js";
 
 function initFirebase() {
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
@@ -157,6 +158,11 @@ async function main() {
   const db = initFirebase();
 
   const { season, week } = await getCurrentWeek();
+
+  // Never let one season's weeks merge into another's (see seasonGuard.js).
+  const guard = await ensureSeason(db, admin, season);
+  if (!guard.ok) return;
+
   console.log(`Fetching raw stats for ${season} week ${week}...`);
 
   const res = await fetch(
@@ -244,6 +250,7 @@ async function main() {
         // Which week this projection is for, so the app can ignore a
         // projection left over from an earlier week.
         docData.projectedWeek = week;
+        docData.projectedSeason = season;
       }
 
       batch.set(ref, docData, { merge: true });

@@ -9,6 +9,8 @@ export const LeagueDataContext = createContext({
   lineups: [],
   scoresByPlayer: {},
   overrides: {},
+  settings: null,
+  season: "2026",
   loading: true,
   lastUpdated: null,
   refresh: async () => {},

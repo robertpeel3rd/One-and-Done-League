@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSeasonArchives } from "../lib/useSeasonArchives";
 import { useCurrentWeek } from "../lib/useCurrentWeek";
 import { useOwnerFirstNames } from "../lib/useOwnerFirstNames";
+import { useLeagueData } from "../lib/leagueDataContext";
 import { latestArchive, championOf, bannerActive, titleCount } from "../lib/champions";
 import { buildShareImage, shareImage } from "../lib/shareCard";
 import { prefersReducedMotion } from "../lib/holiday";
@@ -57,6 +58,7 @@ export function ChampionPopup({ myUid, myTeamId }) {
   const archives = useSeasonArchives();
   const { season, seasonType, loading } = useCurrentWeek();
   const ownerNames = useOwnerFirstNames();
+  const { season: leagueSeasonNow } = useLeagueData();
   const latest = latestArchive(archives);
   const champ = championOf(latest);
   const key = latest && champ ? `oad-champion-${latest.season}-${champ.teamId}` : null;
@@ -72,7 +74,7 @@ export function ChampionPopup({ myUid, myTeamId }) {
     }
   }, [key]);
 
-  const open = Boolean(key) && !seen && !closed && !loading && bannerActive(latest, season, seasonType);
+  const open = Boolean(key) && !seen && !closed && !loading && latest.season === leagueSeasonNow && bannerActive(latest, season, seasonType);
 
   useEffect(() => {
     if (open && btnRef.current) btnRef.current.focus();

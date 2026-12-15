@@ -12,6 +12,8 @@ import { db } from "../lib/firebase";
 import { LoadError } from "./LoadError";
 import { useCurrentWeek } from "../lib/useCurrentWeek";
 import { useLeagueData } from "../lib/leagueDataContext";
+import { docSeason } from "../lib/season";
+import { useSeasonArchives } from "../lib/useSeasonArchives";
 import { InjuryDot, InjuryText } from "./Injury";
 import { FitText } from "./FitText";
 import { getInjuryInfo, isRuledOut } from "../lib/injury";
@@ -249,7 +251,8 @@ export function RosterBuilder({ team }) {
     }
   }, [currentWeek, selectedWeek]);
 
-  const { players: basePlayers, scoresByPlayer, loading: leagueLoading, refresh: refreshLeagueData } = useLeagueData();
+  const archives = useSeasonArchives();
+  const { players: basePlayers, scoresByPlayer, season, loading: leagueLoading, refresh: refreshLeagueData } = useLeagueData();
   const players = useMemo(
     () =>
       basePlayers.map((p) => {
@@ -269,7 +272,7 @@ export function RosterBuilder({ team }) {
       try {
         const q = query(collection(db, "lineups"), where("teamId", "==", team.id));
         const snap = await getDocs(q);
-        setAllLineups(snap.docs.map((d) => d.data()));
+        setAllLineups(snap.docs.map((d) => d.data()).filter((l) => docSeason(l) === season));
       } catch (err) {
         console.error("Failed to load lineups:", err);
         setLoadError(true);
@@ -277,7 +280,7 @@ export function RosterBuilder({ team }) {
       setLoading(false);
     }
     loadLineups();
-  }, [team.id, loadAttempt]);
+  }, [team.id, loadAttempt, season]);
 
   useEffect(() => {
     if (selectedWeek === null) return;
@@ -286,7 +289,10 @@ export function RosterBuilder({ team }) {
     setSaveStatus("idle");
   }, [selectedWeek, allLineups]);
 
-  const isReadOnly = selectedWeek !== currentWeek;
+    // Between the archive and the commissioner starting the next season,
+  // lineups are frozen so nothing can be saved into the finished season.
+  const seasonDone = archives.some((a) => a.season === season);
+  const isReadOnly = seasonDone || selectedWeek !== currentWeek;
 
   // Map of playerId -> the week this team used that player (powers the
   // "USED WK X" pill in the picker). Players in other slots of the week
@@ -334,10 +340,10 @@ export function RosterBuilder({ team }) {
     setSaveStatus("saving");
     try {
       const ref = doc(db, "lineups", lineupDocId(team.id, weekToSave));
-      await setDoc(ref, { teamId: team.id, week: weekToSave, slots: slotsToSave });
+      await setDoc(ref, { teamId: team.id, week: weekToSave, season, slots: slotsToSave });
       setAllLineups((prev) => {
         const existingIdx = prev.findIndex((l) => l.week === weekToSave);
-        const updated = { teamId: team.id, week: weekToSave, slots: slotsToSave };
+        const updated = { teamId: team.id, week: weekToSave, season, slots: slotsToSave };
         if (existingIdx === -1) return [...prev, updated];
         const next = [...prev];
         next[existingIdx] = updated;
@@ -528,7 +534,9 @@ export function RosterBuilder({ team }) {
           ))}
         </select>
         {isReadOnly && (
-          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>viewing past week — read only</span>
+          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+            {seasonDone ? `${season} season complete — lineups open when the new season starts` : "viewing past week — read only"}
+          </span>
         )}
       </div>
 

@@ -4,6 +4,7 @@ import { LoadError } from "./LoadError";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { useLeagueData } from "../lib/leagueDataContext";
+import { docSeason } from "../lib/season";
 
 const POSITION_ORDER = ["QB", "RB", "WR", "TE", "K", "DST"];
 
@@ -13,7 +14,7 @@ function lastName(fullName = "") {
 }
 
 export function UsedPlayers({ team }) {
-  const { players, loading: leagueLoading } = useLeagueData();
+  const { players, season, loading: leagueLoading } = useLeagueData();
   const [usedEntries, setUsedEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState("az");
@@ -32,6 +33,7 @@ export function UsedPlayers({ team }) {
         const entries = [];
         lineupsSnap.docs.forEach((d) => {
           const data = d.data();
+          if (docSeason(data) !== season) return;
           Object.values(data.slots || {}).forEach((playerId) => {
             if (playerId) entries.push({ playerId, week: data.week });
           });
@@ -44,7 +46,7 @@ export function UsedPlayers({ team }) {
       setLoading(false);
     }
     load();
-  }, [team.id, attempt]);
+  }, [team.id, attempt, season]);
 
   const groupedByPosition = useMemo(() => {
     const usedPlayers = usedEntries

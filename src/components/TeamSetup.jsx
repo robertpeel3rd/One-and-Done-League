@@ -6,6 +6,8 @@ import {
   where,
   getDocs,
   addDoc,
+  getDoc,
+  doc,
   serverTimestamp,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
@@ -56,11 +58,17 @@ export function TeamSetup({ user, onTeamReady }) {
     setSaving(true);
     setError("");
     try {
-      const docRef = await addDoc(collection(db, "teams"), {
-        name,
-        ownerUid: user.uid,
-        createdAt: serverTimestamp(),
-      });
+      // A team created after a new season starts is, by definition,
+      // returning: mark it confirmed so it never shows "not confirmed".
+      const fields = { name, ownerUid: user.uid, createdAt: serverTimestamp() };
+      try {
+        const settingsSnap = await getDoc(doc(db, "leagueSettings", "main"));
+        const required = settingsSnap.exists() ? settingsSnap.data().confirmRequiredSeason : null;
+        if (required) fields.confirmedSeason = String(required);
+      } catch {
+        /* settings unreadable: the owner can confirm with the button */
+      }
+      const docRef = await addDoc(collection(db, "teams"), fields);
       const newTeam = { id: docRef.id, name, ownerUid: user.uid };
       setTeam(newTeam);
       onTeamReady?.(newTeam);

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { startBusy, stopBusy } from "../lib/busy";
 import { collection, getDocs } from "firebase/firestore";
+import { getSettingsCached } from "../lib/settingsCache";
 import { db } from "../lib/firebase";
 import { LeagueDataContext } from "../lib/leagueDataContext";
+import { scopeToSeason, leagueSeason } from "../lib/season";
 
 const TICK_MS = 5000;
 const POLL_MS = 30000;
@@ -10,15 +12,16 @@ const REFOCUS_STALE_MS = 60000;
 const GAME_BEFORE_MS = 10 * 60 * 1000;
 const GAME_AFTER_MS = 5 * 60 * 60 * 1000;
 
-const EMPTY = { teams: [], players: [], lineups: [], scoresByPlayer: {}, overrides: {} };
+const EMPTY = { teams: [], players: [], lineups: [], scoresByPlayer: {}, overrides: {}, settings: null, season: leagueSeason(null) };
 
 async function fetchAll() {
-  const [teamsSnap, playersSnap, lineupsSnap, scoresSnap, overridesSnap] = await Promise.all([
+  const [teamsSnap, playersSnap, lineupsSnap, scoresSnap, overridesSnap, settings] = await Promise.all([
     getDocs(collection(db, "teams")),
     getDocs(collection(db, "players")),
     getDocs(collection(db, "lineups")),
     getDocs(collection(db, "liveScores")),
     getDocs(collection(db, "leaguePointOverrides")),
+    getSettingsCached(),
   ]);
   const scoresByPlayer = {};
   scoresSnap.docs.forEach((d) => {
@@ -27,14 +30,20 @@ async function fetchAll() {
   const overrides = {};
   overridesSnap.docs.forEach((d) => {
     const data = d.data();
-    overrides[`${data.teamId}_${data.week}`] = data.leaguePoints;
+    overrides[`${data.teamId}_${data.week}`] = { value: data.leaguePoints, season: data.season };
   });
+  const season = leagueSeason(settings);
+  // Only the league's current season is ever shown (see lib/season.js).
+  const scoped = scopeToSeason(
+    { lineups: lineupsSnap.docs.map((d) => d.data()), overrides, scoresByPlayer },
+    season
+  );
   return {
     teams: teamsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
     players: playersSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
-    lineups: lineupsSnap.docs.map((d) => d.data()),
-    scoresByPlayer,
-    overrides,
+    ...scoped,
+    settings,
+    season,
   };
 }
 

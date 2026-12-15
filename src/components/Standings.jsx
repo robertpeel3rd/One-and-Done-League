@@ -8,6 +8,7 @@ import { computeSeason } from "../lib/seasonStandings";
 import { useSeasonArchives } from "../lib/useSeasonArchives";
 import { latestArchive, bannerActive, trophiesForTeam, championOf } from "../lib/champions";
 import { ChampionBanner, Trophies } from "./Champion";
+import { needsConfirmation } from "../lib/season";
 import { Icon } from "./Icon";
 import { ShareButton } from "./ShareButton";
 import { buildShareImage, shareStamp } from "../lib/shareCard";
@@ -24,7 +25,7 @@ export function Standings({ myTeamId, onOpenRace }) {
   const archives = useSeasonArchives();
   const ownerNames = useOwnerFirstNames();
   const [mode, setMode] = useState("current");
-  const { teams, lineups, scoresByPlayer, overrides, loading } = useLeagueData();
+  const { teams, lineups, scoresByPlayer, overrides, settings, season: leagueSeasonNow, loading } = useLeagueData();
 
   const currentStandings = useMemo(() => {
     if (teams.length === 0 || !currentWeek) return [];
@@ -38,14 +39,20 @@ export function Standings({ myTeamId, onOpenRace }) {
     return sumWeeks({ teams, lineups, scoresByPlayer, overrides }, weeksIncludingCurrent);
   }, [teams, lineups, scoresByPlayer, currentWeek, overrides]);
 
-  // Once a season is archived, show its final standings (all 18 weeks) with
-  // the champion banner, until the next regular season begins.
+  // Once a season is archived, show its final standings (straight from the
+  // archive) with the champion banner, until the commissioner starts the
+  // next season or the next regular season begins.
   const finished = latestArchive(archives);
-  const finalView = Boolean(finished) && bannerActive(finished, season, seasonType);
-  const finalStandings = useMemo(() => {
-    if (!finalView || teams.length === 0) return [];
-    return sumWeeks({ teams, lineups, scoresByPlayer, overrides }, Array.from({ length: 18 }, (_, i) => i + 1));
-  }, [finalView, teams, lineups, scoresByPlayer, overrides]);
+  const finalView =
+    Boolean(finished) && finished.season === leagueSeasonNow && bannerActive(finished, season, seasonType);
+  const finalStandings = finalView
+    ? finished.standings.map((r) => ({
+        id: r.teamId,
+        name: r.name,
+        ownerUid: r.ownerUid,
+        leaguePoints: r.leaguePoints,
+      }))
+    : [];
 
   if (weekError) return <LoadError message="Couldn't load the current NFL week. Check your connection and try again." onRetry={retryWeek} />;
 
@@ -114,6 +121,7 @@ export function Standings({ myTeamId, onOpenRace }) {
                 <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
                   {t.name}
                   <Trophies count={trophiesForTeam(archives, t)} />
+                  {!finalView && needsConfirmation(settings, t) && <span className="tag">not confirmed</span>}
                   {ownerNames[t.ownerUid] && (
                     <span
                       style={{

@@ -22,7 +22,8 @@
 
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
-import { computeSeason, pointsForWeek } from "../src/lib/seasonStandings.js";
+import { computeSeason } from "../src/lib/seasonStandings.js";
+import { scopeToSeason } from "../src/lib/season.js";
 
 export const LAST_WEEK = 18;
 const CHUNK = 150;
@@ -171,11 +172,16 @@ async function main() {
   const [teams, lineupDocs, scoreDocs, overrideDocs, userDocs] = await Promise.all([
     read("teams"), read("lineups"), read("liveScores"), read("leaguePointOverrides"), read("users"),
   ]);
-  const lineups = lineupDocs.map(({ id, ...rest }) => rest);
-  const scoresByPlayer = {};
-  scoreDocs.forEach(({ id, ...rest }) => (scoresByPlayer[id] = rest));
-  const overrides = {};
-  overrideDocs.forEach((d) => (overrides[`${d.teamId}_${d.week}`] = d.leaguePoints));
+  // Only this season's records go into this season's archive.
+  const overridesRaw = {};
+  overrideDocs.forEach((d) => (overridesRaw[`${d.teamId}_${d.week}`] = { value: d.leaguePoints, season: d.season }));
+  const scoresRaw = {};
+  scoreDocs.forEach(({ id, ...rest }) => (scoresRaw[id] = rest));
+  const scoped = scopeToSeason(
+    { lineups: lineupDocs.map(({ id, ...rest }) => rest), overrides: overridesRaw, scoresByPlayer: scoresRaw },
+    season
+  );
+  const { lineups, overrides, scoresByPlayer } = scoped;
   const userNames = {};
   userDocs.forEach((u) => {
     if (u.name) userNames[u.id] = String(u.name).trim().split(/\s+/)[0];
@@ -225,9 +231,18 @@ async function main() {
     await rawRef.doc(d.id).set(d.data);
   }
 
+  // Read the raw backup back and make sure every piece is there before the
+  // archive is allowed to say so (the app's "Start new season" checks this).
+  const readBack = await rawRef.get();
+  if (readBack.size !== rawDocs.length) {
+    throw new Error(`Raw backup check failed: wrote ${rawDocs.length} pieces but found ${readBack.size}.`);
+  }
+
   await ref.set(
     {
       ...summary,
+      rawSaved: true,
+      rawCount: rawDocs.length,
       status,
       provisionalAt: (ex && ex.provisionalAt) || now,
       ...(status === "final" ? { finalAt: now } : {}),
