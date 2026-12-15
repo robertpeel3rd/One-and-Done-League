@@ -4,6 +4,8 @@ import { LoadError } from "./LoadError";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { useLeagueData } from "../lib/leagueDataContext";
+import { useCurrentWeek } from "../lib/useCurrentWeek";
+import { startPoints, addToTotals, positionRows } from "../lib/usedPlayerStats";
 
 const POSITION_ORDER = ["QB", "RB", "WR", "TE", "K", "DST"];
 
@@ -13,7 +15,8 @@ function lastName(fullName = "") {
 }
 
 export function UsedPlayers({ team }) {
-  const { players, loading: leagueLoading } = useLeagueData();
+  const { players, lineups, scoresByPlayer, loading: leagueLoading } = useLeagueData();
+  const { week: currentWeek, seasonType } = useCurrentWeek();
   const [usedEntries, setUsedEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState("az");
@@ -50,7 +53,9 @@ export function UsedPlayers({ team }) {
     const usedPlayers = usedEntries
       .map((entry) => {
         const player = players.find((p) => p.id === entry.playerId);
-        return player ? { ...player, week: entry.week } : null;
+        if (!player) return null;
+        const { points } = startPoints({ playerId: player.id, week: entry.week, player, scoresByPlayer, currentWeek, seasonType });
+        return { ...player, week: entry.week, points };
       })
       .filter(Boolean);
 
@@ -65,12 +70,41 @@ export function UsedPlayers({ team }) {
       groups[pos].sort((a, b) => {
         if (sortBy === "team") return (a.team || "").localeCompare(b.team || "");
         if (sortBy === "week") return a.week - b.week;
+        if (sortBy === "points") {
+          // best first; players whose game isn't final (dash) go last
+          if (a.points === null && b.points === null) return a.week - b.week;
+          if (a.points === null) return 1;
+          if (b.points === null) return -1;
+          return b.points - a.points;
+        }
         return lastName(a.name).localeCompare(lastName(b.name));
       });
     });
 
     return groups;
-  }, [usedEntries, players, sortBy]);
+  }, [usedEntries, players, scoresByPlayer, currentWeek, seasonType, sortBy]);
+
+  // Points per start by position: this team vs. every OTHER team, pooled.
+  // Finished starts only; a position with none shows a dash, never zero.
+  const summaryRows = useMemo(() => {
+    const playerById = new Map(players.map((p) => [p.id, p]));
+    const mine = {};
+    const league = {};
+    Object.entries(groupedByPosition).forEach(([pos, list]) => {
+      list.forEach((p) => addToTotals(mine, pos, p.points));
+    });
+    lineups.forEach((l) => {
+      if (l.teamId === team.id) return;
+      Object.values(l.slots || {}).forEach((playerId) => {
+        const player = playerId && playerById.get(playerId);
+        if (!player) return;
+        const { points } = startPoints({ playerId, week: l.week, player, scoresByPlayer, currentWeek, seasonType });
+        addToTotals(league, player.pos || "Other", points);
+      });
+    });
+    const order = POSITION_ORDER.concat(Object.keys({ ...mine, ...league }).filter((k) => !POSITION_ORDER.includes(k)));
+    return positionRows(order, mine, league);
+  }, [groupedByPosition, lineups, players, scoresByPlayer, currentWeek, seasonType, team.id]);
 
   const orderedPositions = useMemo(() => {
     const present = Object.keys(groupedByPosition);
@@ -93,6 +127,35 @@ export function UsedPlayers({ team }) {
         These players have already been started this season and can't be used again.
       </p>
 
+      {summaryRows.length > 0 && (
+        <div className="up-card">
+          <h4>Points per start</h4>
+          <table>
+            <thead>
+              <tr><th>Pos</th><th>You</th><th>League</th><th>Diff</th></tr>
+            </thead>
+            <tbody>
+              {summaryRows.map((r) => {
+                const d = r.diff === null ? null : Math.round(r.diff * 10) / 10;
+                return (
+                  <tr key={r.pos}>
+                    <td>{r.pos}</td>
+                    <td>
+                      {r.you === null ? "—" : r.you.toFixed(1)}
+                      <small>{r.starts} {r.starts === 1 ? "start" : "starts"}</small>
+                    </td>
+                    <td>{r.league === null ? "—" : r.league.toFixed(1)}</td>
+                    <td className={d === null || d === 0 ? "up-eq" : d > 0 ? "up-pos" : "up-neg"}>
+                      {d === null ? "—" : d === 0 ? "0.0" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)}`}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
         <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Sort</span>
         <div style={{ display: "flex", gap: 6 }}>
@@ -100,6 +163,7 @@ export function UsedPlayers({ team }) {
             { key: "az", label: "A-Z" },
             { key: "team", label: "Team" },
             { key: "week", label: "Week" },
+            { key: "points", label: "Points" },
           ].map((opt) => (
             <button
               key={opt.key}
@@ -150,7 +214,14 @@ export function UsedPlayers({ team }) {
                 <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
                   {p.name} <span style={{ color: "var(--text-muted)" }}>({p.team})</span>
                 </span>
-                <span style={{ color: "var(--text-muted)", flexShrink: 0, marginLeft: 8 }}>Week {p.week}</span>
+                <span style={{ color: "var(--text-muted)", flexShrink: 0, marginLeft: 8 }}>
+                  Week {p.week} ·{" "}
+                  {p.points === null ? (
+                    "—"
+                  ) : (
+                    <span style={{ color: "var(--text-primary)", fontWeight: 700 }}>{p.points.toFixed(1)} pts</span>
+                  )}
+                </span>
               </div>
             ))}
           </div>
