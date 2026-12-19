@@ -286,3 +286,20 @@ html.xmas body { background: transparent; }
   .elim-x { color: #ff8a7a; }
   .clinched-pill { background: rgba(183, 121, 31, 0.2); border-color: #b7791f; color: #f6dfa2; }
 }
+.rules-summary { background: var(--surface-1); border: 0.5px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; text-align: left; font-size: 13.5px; }
+.rules-summary-h { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+.rules-summary ul { margin: 0 0 0 18px; padding: 0; }
+.rules-summary li { margin: 3px 0; }
+.rules-body strong { color: var(--text-primary); }
+.rules-body table.pts th:not(:first-child), .rules-body table.pts td:not(:first-child) { text-align: center; }
+.roster-chips span { display: inline-block; border: 0.5px solid var(--border-strong); border-radius: 8px; padding: 1px 8px; margin: 0 4px 4px 0; font-size: 12px; font-weight: 600; color: var(--text-primary); }
+.score-seg { display: flex; gap: 6px; margin: 10px 0 4px; }
+.score-seg button { flex: 1; min-height: 0; padding: 6px 0; font-size: 13px; border-radius: 10px; }
+.score-seg button.on { background: var(--text-primary); color: var(--surface-0); border-color: var(--text-primary); font-weight: 600; }
+.score-gh { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); margin: 12px 0 4px; }
+.score-gc { background: var(--surface-1); border-radius: 10px; overflow: hidden; }
+.score-row { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 13.5px; color: var(--text-primary); border-top: 0.5px solid var(--border); }
+.score-row:first-child { border-top: none; }
+.score-v { font-weight: 700; font-variant-numeric: tabular-nums; }
+.score-v.neg { color: #b3382c; }
+@media (prefers-color-scheme: dark) { .score-v.neg { color: #ff8a7a; } }

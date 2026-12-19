@@ -1,22 +1,76 @@
 import { useState } from "react";
 import { signOutUser } from "../lib/firebase";
+import { useLeagueData } from "../lib/leagueDataContext";
 import { Icon } from "./Icon";
 
-// League Rules (the old About tab). Collapsible sections, one open at a
-// time. The values here mirror the code: League Points in src/lib/ranking.js,
-// the season tiebreak order in src/lib/seasonStandings.js, scoring in
-// scripts/syncLiveScores.js.
-const P = { margin: "8px 0 0" };
+// League Rules (the old About tab). A short summary that's always visible,
+// then collapsible sections, one open at a time. The values mirror the code:
+// League Points in src/lib/ranking.js, the season tiebreak order in
+// src/lib/seasonStandings.js, scoring in scripts/syncLiveScores.js.
+const BUY_IN = 20;
+const ROSTER = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DST"];
+
+const SCORING = {
+  Offense: [
+    ["Passing", [["Passing yard", "0.04"], ["Passing TD", "4"], ["Interception thrown", "-1"]]],
+    ["Rushing", [["Rushing yard", "0.1"], ["Rushing TD", "6"]]],
+    ["Receiving", [["Reception", "1"], ["Receiving yard", "0.1"], ["Receiving TD", "6"]]],
+    ["Other offense", [["Fumble lost", "-2"], ["2-point conversion", "2"]]],
+  ],
+  Kicker: [
+    ["Field goals", [["FG 0-39 yards", "3"], ["FG 40-49 yards", "4"], ["FG 50+ yards", "5"], ["Missed FG", "-1"]]],
+    ["Extra points", [["Extra point", "1"], ["Missed extra point", "-1"]]],
+  ],
+  Defense: [
+    ["Defense / special teams", [["Sack", "1"], ["Interception", "2"], ["Fumble recovery", "2"], ["Defensive or return TD", "6"], ["Safety", "2"], ["Blocked kick", "2"]]],
+    ["Points allowed", [["0", "10"], ["1-6", "7"], ["7-13", "4"], ["14-20", "1"], ["21-27", "0"], ["28-34", "-1"], ["35+", "-4"]]],
+  ],
+};
+
+function ScoringTabs() {
+  const [group, setGroup] = useState("Offense");
+  return (
+    <>
+      <div className="score-seg" role="tablist">
+        {Object.keys(SCORING).map((g) => (
+          <button key={g} role="tab" aria-selected={group === g} className={group === g ? "on" : ""} onClick={() => setGroup(g)}>
+            {g}
+          </button>
+        ))}
+      </div>
+      {SCORING[group].map(([heading, rows]) => (
+        <div key={heading}>
+          <div className="score-gh">{heading}</div>
+          <div className="score-gc">
+            {rows.map(([stat, pts]) => {
+              const neg = pts.startsWith("-");
+              return (
+                <div className="score-row" key={stat}>
+                  <span>{stat}</span>
+                  <span className={`score-v${neg ? " neg" : ""}`}>{neg ? `\u2212${pts.slice(1)}` : pts}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
 
 export function LeagueRules({ user }) {
-  const [openKey, setOpenKey] = useState("League Points");
+  const [openKey, setOpenKey] = useState(null);
+  const { teams } = useLeagueData();
+  const teamCount = teams?.length || 0;
+  const half = Math.floor(teamCount / 2) || 4;
+  const exampleTeams = teamCount >= 2 ? teamCount : 8;
 
   const sections = [
     {
       key: "Format",
       body: (
-        <p style={P}>
-          No head-to-head matchups. Every week, all teams are ranked by their Weekly Points (the fantasy points from their lineup). The League Points earned from those weekly rankings add up across the season, and the team with the most League Points after Week 18 is the champion.
+        <p>
+          There are no head-to-head matchups. Each week, every lineup's fantasy points (its <strong>Weekly Points</strong>) are ranked against every other team. Where you finish earns League Points, and League Points add up over the season.
         </p>
       ),
     },
@@ -24,19 +78,25 @@ export function LeagueRules({ user }) {
       key: "League Points",
       body: (
         <>
-          <p style={P}>
-            Each week, the top half of teams earn League Points: 1st earns half the number of teams, 2nd one less, and so on down to 1. The bottom half earns 0.
-          </p>
+          <p>Only the top half of the league scores each week. With {exampleTeams} teams:</p>
           <table className="pts">
             <thead>
-              <tr><th>8 teams</th><th>1st</th><th>2nd</th><th>3rd</th><th>4th</th><th>5th-8th</th></tr>
+              <tr>
+                <th>Finish</th>
+                {Array.from({ length: half }, (_, i) => <th key={i}>{["1st", "2nd", "3rd"][i] || `${i + 1}th`}</th>)}
+                <th>{half + 1}th-{exampleTeams}th</th>
+              </tr>
             </thead>
             <tbody>
-              <tr><td>League Points</td><td>4</td><td>3</td><td>2</td><td>1</td><td>0</td></tr>
+              <tr>
+                <td>League Points</td>
+                {Array.from({ length: half }, (_, i) => <td key={i}>{half - i}</td>)}
+                <td>0</td>
+              </tr>
             </tbody>
           </table>
-          <p style={P}>
-            Teams that are still tied after the weekly tiebreakers split the points they share, rounded down. For example, two teams tied for 1st split 4 + 3 and get 3 each.
+          <p>
+            If teams are still level after the weekly tiebreakers, they share the points for the places they cover, rounded down. Two teams tied for 1st share {half} + {half - 1} = {2 * half - 1}, so each gets {Math.floor((2 * half - 1) / 2)}.
           </p>
         </>
       ),
@@ -45,13 +105,13 @@ export function LeagueRules({ user }) {
       key: "Weekly tiebreakers",
       body: (
         <>
-          <p style={P}>If teams tie on Weekly Points, the tie is broken by:</p>
+          <p>Same Weekly Points? The higher finish goes to the team with more:</p>
           <ol>
-            <li>Total touchdowns in the lineup</li>
+            <li>Touchdowns</li>
             <li>Total yards (passing, rushing and receiving)</li>
-            <li>Total field goals made</li>
+            <li>Field goals made</li>
           </ol>
-          <p style={P}>Teams that are still identical split the League Points.</p>
+          <p>Still tied? They share the League Points, as above.</p>
         </>
       ),
     },
@@ -59,131 +119,68 @@ export function LeagueRules({ user }) {
       key: "Final standings tiebreakers",
       body: (
         <>
-          <p style={P}>The season champion is the team with the most League Points after Week 18. If teams are tied, the order is:</p>
+          <p>The champion is the team with the most League Points after Week 18. If teams finish level, the higher place goes to the team with more:</p>
           <ol>
-            <li>Most League Points</li>
-            <li>Most weekly first-place finishes (a tie for first counts for each team)</li>
-            <li>Most total Weekly Points</li>
-            <li>Most season touchdowns</li>
-            <li>Most season yards</li>
+            <li>Weekly first-place finishes (a tie for 1st counts for both teams)</li>
+            <li>Total Weekly Points</li>
+            <li>Touchdowns over the season</li>
+            <li>Yards over the season</li>
           </ol>
-          <p style={P}>If teams are still tied after that, the commissioner decides.</p>
+          <p>Still tied after all that? The commissioner decides.</p>
         </>
       ),
     },
     {
       key: "Roster",
       body: (
-        <p style={P}>
-          Each week, a team's lineup has 9 slots: QB, RB, RB, WR, WR, TE, FLEX (RB/WR/TE), K, DST.
-        </p>
+        <>
+          <p>Your lineup has 9 spots each week:</p>
+          <p className="roster-chips">
+            {ROSTER.map((pos, i) => <span key={i}>{pos}</span>)}
+          </p>
+          <p>FLEX can be a RB, WR or TE.</p>
+        </>
       ),
     },
     {
       key: "The one-time rule",
       body: (
-        <p style={P}>
-          A player can only be used once per team for the entire season. Once you start a player in your lineup, your team cannot select that player again in any future week.
+        <p>
+          Once you start a player, you can't use them again this season. Use a star early and they're gone for the rest of the year, so plan ahead. The Used Players tab shows everyone you've already used.
         </p>
       ),
     },
     {
       key: "Lineup locks",
       body: (
-        <p style={P}>
-          A player becomes locked in your lineup at the moment their NFL game kicks off. Locked players cannot be swapped or removed. Players can be freely changed at any time before their game starts.
-        </p>
+        <>
+          <p>Each player locks when their NFL game kicks off. Until then, swap them as often as you like. Once locked, they stay in your lineup for that week.</p>
+          <p>Players in later games stay open, so you can still change your Sunday night or Monday picks after the early games start.</p>
+        </>
       ),
     },
     {
       key: "Scoring",
       body: (
         <>
-          <p style={P}>
-            Standard PPR (point-per-reception) scoring is used for passing, rushing, and receiving statistics. Kickers and Defense/Special Teams are scored using the values below.
-          </p>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 8 }}>
-          <tbody>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}>
-              <td style={{ padding: 8, fontWeight: 500, color: "var(--text-secondary)" }}>Category</td>
-              <td style={{ padding: 8, fontWeight: 500, color: "var(--text-secondary)" }}>Stat</td>
-              <td style={{ padding: 8, fontWeight: 500, color: "var(--text-secondary)", textAlign: "right" }}>Points</td>
-            </tr>
-
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}>
-              <td rowSpan={3} style={{ padding: 8, verticalAlign: "middle", fontWeight: 500 }}>Passing</td>
-              <td style={{ padding: 8 }}>Yard</td><td style={{ padding: 8, textAlign: "right" }}>0.04</td>
-            </tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Touchdown</td><td style={{ padding: 8, textAlign: "right" }}>4</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Interception</td><td style={{ padding: 8, textAlign: "right" }}>-1</td></tr>
-
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}>
-              <td rowSpan={2} style={{ padding: 8, verticalAlign: "middle", fontWeight: 500 }}>Rushing</td>
-              <td style={{ padding: 8 }}>Yard</td><td style={{ padding: 8, textAlign: "right" }}>0.1</td>
-            </tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Touchdown</td><td style={{ padding: 8, textAlign: "right" }}>6</td></tr>
-
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}>
-              <td rowSpan={3} style={{ padding: 8, verticalAlign: "middle", fontWeight: 500 }}>Receiving</td>
-              <td style={{ padding: 8 }}>Reception</td><td style={{ padding: 8, textAlign: "right" }}>1</td>
-            </tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Yard</td><td style={{ padding: 8, textAlign: "right" }}>0.1</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Touchdown</td><td style={{ padding: 8, textAlign: "right" }}>6</td></tr>
-
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}>
-              <td style={{ padding: 8, fontWeight: 500 }}>Fumbles</td>
-              <td style={{ padding: 8 }}>Fumble lost</td><td style={{ padding: 8, textAlign: "right" }}>-2</td>
-            </tr>
-
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}>
-              <td style={{ padding: 8, fontWeight: 500 }}>2-Point Conversion</td>
-              <td style={{ padding: 8 }}>Any type</td><td style={{ padding: 8, textAlign: "right" }}>2</td>
-            </tr>
-
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}>
-              <td rowSpan={6} style={{ padding: 8, verticalAlign: "middle", fontWeight: 500 }}>Kicking</td>
-              <td style={{ padding: 8 }}>Field goal, 0-39 yards</td><td style={{ padding: 8, textAlign: "right" }}>3</td>
-            </tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Field goal, 40-49 yards</td><td style={{ padding: 8, textAlign: "right" }}>4</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Field goal, 50+ yards</td><td style={{ padding: 8, textAlign: "right" }}>5</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Missed field goal</td><td style={{ padding: 8, textAlign: "right" }}>-1</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Extra point</td><td style={{ padding: 8, textAlign: "right" }}>1</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Missed extra point</td><td style={{ padding: 8, textAlign: "right" }}>-1</td></tr>
-
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}>
-              <td rowSpan={13} style={{ padding: 8, verticalAlign: "middle", fontWeight: 500 }}>Defense/Special Teams</td>
-              <td style={{ padding: 8 }}>Sack</td><td style={{ padding: 8, textAlign: "right" }}>1</td>
-            </tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Interception</td><td style={{ padding: 8, textAlign: "right" }}>2</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Fumble recovery</td><td style={{ padding: 8, textAlign: "right" }}>2</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Defensive/special teams touchdown</td><td style={{ padding: 8, textAlign: "right" }}>6</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Safety</td><td style={{ padding: 8, textAlign: "right" }}>2</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Blocked kick</td><td style={{ padding: 8, textAlign: "right" }}>2</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Points allowed: 0</td><td style={{ padding: 8, textAlign: "right" }}>10</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Points allowed: 1-6</td><td style={{ padding: 8, textAlign: "right" }}>7</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Points allowed: 7-13</td><td style={{ padding: 8, textAlign: "right" }}>4</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Points allowed: 14-20</td><td style={{ padding: 8, textAlign: "right" }}>1</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Points allowed: 21-27</td><td style={{ padding: 8, textAlign: "right" }}>0</td></tr>
-            <tr style={{ borderBottom: "0.5px solid var(--border)" }}><td style={{ padding: 8 }}>Points allowed: 28-34</td><td style={{ padding: 8, textAlign: "right" }}>-1</td></tr>
-            <tr><td style={{ padding: 8 }}>Points allowed: 35+</td><td style={{ padding: 8, textAlign: "right" }}>-4</td></tr>
-          </tbody>
-        </table>
+          <p>Passing, rushing and receiving use standard PPR scoring (1 point per catch). Kickers and defenses have their own scoring.</p>
+          <ScoringTabs />
         </>
       ),
     },
     {
       key: "Payouts",
       body: (
-        <p style={P}>
-          <strong style={{ color: "var(--text-primary)" }}>$20 buy-in per team. Winner take all:</strong> the champion (first place in the final standings) wins the whole pot, which is $20 times the number of teams. There are no weekly or runner-up prizes.
+        <p>
+          <strong>${BUY_IN} per team, winner take all.</strong> The champion takes the whole pot{teamCount ? ` ($${BUY_IN * teamCount} with ${teamCount} teams)` : ""}. There are no weekly or runner-up prizes.
         </p>
       ),
     },
     {
       key: "Team management",
       body: (
-        <p style={P}>
-          Each team is owned by one person, signed in with a Google account. Team rosters and lineups are tied to that account.
+        <p>
+          Each team belongs to one person, signed in with Google. Your lineups are tied to that account, so use the same Google account on every device.
         </p>
       ),
     },
@@ -193,15 +190,21 @@ export function LeagueRules({ user }) {
     <div style={{ maxWidth: 480 }}>
       <h2 style={{ fontSize: 20, margin: "0 0 12px", fontWeight: 600, textAlign: "left" }}>League Rules</h2>
 
+      <div className="rules-summary">
+        <div className="rules-summary-h">How it works</div>
+        <ul>
+          <li>Pick a 9-player lineup every week.</li>
+          <li>Every team is ranked by its points each week. The top half earn League Points.</li>
+          <li>Each player can be used <strong>once</strong> all season.</li>
+          <li>Most League Points after Week 18 wins the pot.</li>
+        </ul>
+      </div>
+
       {sections.map((sec) => {
         const open = openKey === sec.key;
         return (
           <div key={sec.key} className={`rules-sec${open ? " open" : ""}`}>
-            <button
-              className="rules-head"
-              aria-expanded={open}
-              onClick={() => setOpenKey(open ? null : sec.key)}
-            >
+            <button className="rules-head" aria-expanded={open} onClick={() => setOpenKey(open ? null : sec.key)}>
               <span>{sec.key}</span>
               <Icon name={open ? "chevron-up" : "chevron-down"} style={{ color: "var(--text-muted)" }} />
             </button>
