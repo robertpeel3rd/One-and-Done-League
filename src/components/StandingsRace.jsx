@@ -5,6 +5,7 @@ import { Icon } from "./Icon";
 import { useCurrentWeek } from "../lib/useCurrentWeek";
 import { useLeagueData } from "../lib/leagueDataContext";
 import { computeHistory, shortName } from "../lib/standingsHistory";
+import { titleStatus, weeksLeftAfter } from "../lib/titleRace";
 
 const SERIES_COUNT = 8;
 const SECONDS_PER_WEEK = 1;
@@ -31,6 +32,21 @@ export function StandingsRace({ myTeamId, onBack }) {
     if (teams.length === 0 || weeksDone < 1) return null;
     return computeHistory({ teams, lineups, scoresByPlayer, overrides, throughWeek: weeksDone });
   }, [teams, lineups, scoresByPlayer, overrides, weeksDone]);
+
+  // The first week after which each team was mathematically out of the title
+  // race (index into the history), or -1 if it never was. Its line fades from
+  // that week on.
+  const outFrom = useMemo(() => {
+    const res = teams.map(() => -1);
+    if (!history) return res;
+    history.cum.forEach((row, k) => {
+      const status = titleStatus(teams.map((tm, i) => ({ id: tm.id, leaguePoints: row[i] })), weeksLeftAfter(k + 1));
+      teams.forEach((tm, i) => {
+        if (res[i] === -1 && status[tm.id] === "out") res[i] = k;
+      });
+    });
+    return res;
+  }, [history, teams]);
 
   // Colors follow the team, not its rank, so a team keeps its color all
   // season. Ordered by team id so the assignment is stable.
@@ -226,7 +242,8 @@ export function StandingsRace({ myTeamId, onBack }) {
             const segs = [];
             for (let k = 0; k < fullWeeks; k++) {
               const age = tNow - (k + 1);
-              const op = Math.max(0.22, 1 - age * 0.11);
+              let op = Math.max(0.22, 1 - age * 0.11);
+              if (outFrom[i] !== -1 && k >= outFrom[i]) op *= 0.35;
               segs.push(
                 <g key={k} opacity={op}>
                   <line x1={x(k)} y1={y(src[k][i])} x2={x(k + 1)} y2={y(src[k + 1][i])} style={{ stroke: color(i) }} strokeWidth={sw} strokeLinecap="round" />
@@ -241,8 +258,9 @@ export function StandingsRace({ myTeamId, onBack }) {
                 <line key="p" x1={x(fullWeeks)} y1={y(src[fullWeeks][i])} x2={hx} y2={y(hv)} style={{ stroke: color(i) }} strokeWidth={sw} strokeLinecap="round" />
               );
             }
+            const isOut = outFrom[i] !== -1 && outFrom[i] <= Math.floor(tNow);
             return (
-              <g key={teams[i].id}>
+              <g key={teams[i].id} opacity={isOut ? 0.6 : 1}>
                 {segs}
                 <circle cx={hx} cy={y(hv)} r={mine ? 6.5 : 5.5} style={{ fill: color(i), stroke: "var(--surface-1)" }} strokeWidth="2" />
                 <text x={hx + 11} y={labelY[i] + 4} fontSize="12" fontWeight={mine ? 700 : 500} style={{ fill: "var(--text-primary)" }}>
@@ -288,6 +306,13 @@ export function StandingsRace({ myTeamId, onBack }) {
           </div>
         )}
       </div>
+
+      {outFrom.some((v) => v !== -1) && (
+        <div className="title-footnote" style={{ borderTop: "none", paddingTop: 0 }}>
+          <Icon name="circle-x" className="elim-x" />
+          <span>Faded lines: eliminated from title contention</span>
+        </div>
+      )}
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
         <button className="btn-compact" onClick={togglePlay} style={{ width: 96, fontWeight: 600 }}>

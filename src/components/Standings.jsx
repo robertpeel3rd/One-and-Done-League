@@ -5,6 +5,7 @@ import { useCurrentWeek } from "../lib/useCurrentWeek";
 import { useLeagueData } from "../lib/leagueDataContext";
 import { useOwnerFirstNames } from "../lib/useOwnerFirstNames";
 import { computeSeason } from "../lib/seasonStandings";
+import { titleStatus, weeksLeftAfter } from "../lib/titleRace";
 import { useSeasonArchives } from "../lib/useSeasonArchives";
 import { latestArchive, bannerActive, trophiesForTeam, championOf } from "../lib/champions";
 import { ChampionBanner, Trophies } from "./Champion";
@@ -19,7 +20,7 @@ function sumWeeks(data, weeks) {
   return computeSeason({ ...data, weeks }).standings;
 }
 
-export function Standings({ myTeamId, onOpenRace }) {
+export function Standings({ myTeamId, onOpenRace, onOpenRules }) {
   const { week: currentWeek, season, seasonType, loading: weekLoading, error: weekError, retry: retryWeek } = useCurrentWeek();
   const archives = useSeasonArchives();
   const ownerNames = useOwnerFirstNames();
@@ -46,6 +47,14 @@ export function Standings({ myTeamId, onOpenRace }) {
     if (!finalView || teams.length === 0) return [];
     return sumWeeks({ teams, lineups, scoresByPlayer, overrides }, Array.from({ length: 18 }, (_, i) => i + 1));
   }, [finalView, teams, lineups, scoresByPlayer, overrides]);
+
+  // Who is out of the title race / has clinched, from COMPLETED weeks only
+  // (the current week counts as still to play). Not shown once the season is
+  // archived (the champion banner takes over).
+  const titleFlags = useMemo(() => {
+    if (finalView || !currentWeek || currentStandings.length === 0) return {};
+    return titleStatus(currentStandings, weeksLeftAfter(currentWeek - 1));
+  }, [finalView, currentWeek, currentStandings]);
 
   if (weekError) return <LoadError message="Couldn't load the current NFL week. Check your connection and try again." onRetry={retryWeek} />;
 
@@ -114,6 +123,10 @@ export function Standings({ myTeamId, onOpenRace }) {
                 <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
                   {t.name}
                   <Trophies count={trophiesForTeam(archives, t)} />
+                  {titleFlags[t.id] === "out" && (
+                    <Icon name="circle-x" className="elim-x" role="img" aria-hidden="false" aria-label="Eliminated from title contention" />
+                  )}
+                  {titleFlags[t.id] === "clinched" && <span className="clinched-pill">Clinched</span>}
                   {ownerNames[t.ownerUid] && (
                     <span
                       style={{
@@ -169,6 +182,13 @@ export function Standings({ myTeamId, onOpenRace }) {
         })}
       </div>
 
+      {Object.values(titleFlags).includes("out") && (
+        <div className="title-footnote">
+          <Icon name="circle-x" className="elim-x" />
+          <span>Eliminated from title contention</span>
+        </div>
+      )}
+
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 12 }}>
         {onOpenRace ? (
           <button
@@ -207,7 +227,9 @@ export function Standings({ myTeamId, onOpenRace }) {
                 owner: ownerNames[t.ownerUid] || "",
                 value: t.leaguePoints,
                 trophies: trophiesForTeam(archives, t),
+                mark: titleFlags[t.id] || null,
               })),
+              footnote: Object.values(titleFlags).includes("out") ? "Eliminated from title contention" : null,
               kind: "points",
               host: window.location.host,
               when: shareStamp(),
@@ -215,6 +237,11 @@ export function Standings({ myTeamId, onOpenRace }) {
           }
         />
       </div>
+      {onOpenRules && (
+        <button className="rules-link" onClick={onOpenRules}>
+          <Icon name="book" /> League rules <Icon name="chevron-right" />
+        </button>
+      )}
     </div>
   );
 }

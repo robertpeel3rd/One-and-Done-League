@@ -11,7 +11,7 @@ import { WeeklyScoring } from "./components/WeeklyScoring";
 import { DetailedScoring } from "./components/DetailedScoring";
 import { UsedPlayers } from "./components/UsedPlayers";
 import { CommissionerTab } from "./components/CommissionerTab";
-import { About } from "./components/About";
+import { LeagueRules } from "./components/LeagueRules";
 import { Legend } from "./components/Legend";
 import { LeagueHistory } from "./components/LeagueHistory";
 import { ChampionPopup } from "./components/ChampionPopup";
@@ -24,7 +24,7 @@ import { signInWithGoogle } from "./lib/firebase";
 import { tabFromHash, hashForTab } from "./lib/tabRoute";
 
 const MAIN_TABS = ["Standings", "Weekly Scoring", "Detailed Scoring", "My Lineup", "More"];
-const MORE_OPTIONS = ["Used Players", "League History", "About", "Legend"];
+const MORE_OPTIONS = ["Used Players", "League History", "League Rules", "Legend"];
 
 function App() {
   const { user, loading } = useAuth();
@@ -132,14 +132,14 @@ function App() {
 
             {team && (
               <div style={{ marginTop: "1.25rem" }}>
-                {activeTab === "Standings" && <Standings myTeamId={team.id} onOpenRace={() => goToTab("Standings Race")} />}
+                {activeTab === "Standings" && <Standings myTeamId={team.id} onOpenRace={() => goToTab("Standings Race")} onOpenRules={() => goToTab("League Rules")} />}
                 {activeTab === "Standings Race" && <StandingsRace myTeamId={team.id} onBack={() => goToTab("Standings")} />}
                 {activeTab === "Weekly Scoring" && <WeeklyScoring myTeamId={team.id} />}
                 {activeTab === "Detailed Scoring" && <DetailedScoring myTeamId={team.id} />}
                 {activeTab === "My Lineup" && <RosterBuilder team={team} />}
                 {activeTab === "Used Players" && <UsedPlayers team={team} />}
                 {activeTab === "League History" && <LeagueHistory />}
-                {activeTab === "About" && <About user={user} />}
+                {activeTab === "League Rules" && <LeagueRules user={user} />}
                 {activeTab === "Legend" && <Legend />}
                 {activeTab === "Commissioner" && <CommissionerTab user={user} />}
               </div>

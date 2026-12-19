@@ -265,3 +265,24 @@ html.xmas body { background: transparent; }
 .up-neg { color: #b3382c; font-weight: 700; }
 .up-eq { color: var(--text-muted); }
 @media (prefers-color-scheme: dark) { .up-pos { color: #5fcf8a; } .up-neg { color: #ff8a7a; } }
+
+/* Title race markers: red x = out of the title race, gold pill = clinched */
+.elim-x { color: #c0392b; margin-left: 5px; font-size: 14px; vertical-align: -2px; }
+.clinched-pill { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 1px; background: #fdefc8; border: 1px solid #e0b64a; color: #5a3c05; }
+.title-footnote { display: flex; align-items: center; gap: 5px; margin-top: 10px; padding-top: 8px; border-top: 0.5px solid var(--border); font-size: 11.5px; color: var(--text-secondary); text-align: left; }
+.title-footnote .elim-x { margin: 0; vertical-align: 0; }
+.rules-link { display: flex; align-items: center; gap: 6px; margin-top: 14px; padding: 6px 0; min-height: 0; border: none; background: none; font-size: 13px; color: var(--text-accent); }
+/* League Rules page */
+.rules-sec { border: 0.5px solid var(--border-strong); border-radius: var(--radius); margin-bottom: 6px; overflow: hidden; text-align: left; }
+.rules-head { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 0; padding: 11px 12px; border: none; border-radius: 0; background: transparent; font-size: 14px; font-weight: 600; text-align: left; }
+.rules-sec.open .rules-head { background: var(--surface-1); }
+.rules-body { padding: 4px 12px 12px; font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); }
+.rules-body p { margin: 8px 0 0; }
+.rules-body ol { margin: 6px 0 0 20px; padding: 0; }
+.rules-body table.pts { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+.rules-body table.pts th, .rules-body table.pts td { padding: 5px 6px; border-bottom: 0.5px solid var(--border); text-align: left; }
+.rules-body table.pts th { font-weight: 500; color: var(--text-muted); font-size: 11.5px; }
+@media (prefers-color-scheme: dark) {
+  .elim-x { color: #ff8a7a; }
+  .clinched-pill { background: rgba(183, 121, 31, 0.2); border-color: #b7791f; color: #f6dfa2; }
+}

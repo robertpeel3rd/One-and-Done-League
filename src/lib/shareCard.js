@@ -117,7 +117,45 @@ function drawTrophies(ctx, x, y, count, size = 15) {
   return w;
 }
 
-export async function buildShareImage({ title, subtitle, rows, kind, dividerAfter = null, host, when, banner = null }) {
+const CIRCLE_X_PATH = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M10 10l4 4m0 -4l-4 4";
+const RED = "#c0392b";
+
+// Small red circled x (eliminated). Returns the width used.
+function drawCircleX(ctx, x, y, size = 14) {
+  const path = new Path2D(CIRCLE_X_PATH);
+  ctx.save();
+  ctx.strokeStyle = RED;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.translate(x, y);
+  ctx.scale(size / 24, size / 24);
+  ctx.stroke(path);
+  ctx.restore();
+  return size;
+}
+
+// Gold CLINCHED pill. Returns the width used.
+function drawClinchedPill(ctx, x, y) {
+  ctx.save();
+  ctx.font = `700 8px ${FONT}`;
+  const label = "CLINCHED";
+  const tw = ctx.measureText(label).width + label.length * 0.5;
+  const w = tw + 14;
+  roundRect(ctx, x, y, w, 14, 7);
+  ctx.fillStyle = "#fdefc8";
+  ctx.fill();
+  ctx.strokeStyle = "#e0b64a";
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  ctx.fillStyle = "#5a3c05";
+  spaced(ctx, label, x + 7, y + 10, 0.5);
+  ctx.restore();
+  return w;
+}
+
+const MARK_W = { out: 20, clinched: 66 };
+
+export async function buildShareImage({ title, subtitle, rows, kind, dividerAfter = null, host, when, banner = null, footnote = null }) {
   const logo = await loadLogo();
   const measure = document.createElement("canvas").getContext("2d");
 
@@ -129,7 +167,8 @@ export async function buildShareImage({ title, subtitle, rows, kind, dividerAfte
 
   measure.font = `400 15px ${FONT}`;
   const laid = rows.map((r) => {
-    const lines = wrap(measure, r.name, nameW, 2);
+    const reserve = (r.trophies ? 20 : 0) + (r.mark ? MARK_W[r.mark] : 0);
+    const lines = wrap(measure, r.name, nameW - reserve, 2);
     const h = Math.max(46, 14 + lines.length * 18 + (r.owner ? 12 : 0));
     return { ...r, lines, h };
   });
@@ -142,7 +181,7 @@ export async function buildShareImage({ title, subtitle, rows, kind, dividerAfte
     listH += r.h + (i < laid.length - 1 ? gap : 0);
     if (dividerAfter !== null && i === dividerAfter - 1) listH += 22;
   });
-  const footerH = 46;
+  const footerH = 46 + (footnote ? 24 : 0);
   const H = headerH + listH + footerH;
 
   const canvas = document.createElement("canvas");
@@ -228,6 +267,15 @@ export async function buildShareImage({ title, subtitle, rows, kind, dividerAfte
       const tw = ctx.measureText(lastLine).width;
       drawTrophies(ctx, rowX + 11 + tw + 6, ty - 18 - 11, r.trophies, 14);
     }
+    if (r.mark) {
+      ctx.font = `400 15px ${FONT}`;
+      const lastLine = r.lines[r.lines.length - 1] || "";
+      const tw = ctx.measureText(lastLine).width;
+      let mx = rowX + 11 + tw + 6;
+      if (r.trophies) mx += Math.min(r.trophies, 3) * 15 + (r.trophies > 3 ? 22 : 0) + 2;
+      if (r.mark === "out") drawCircleX(ctx, mx, ty - 18 - 10, 14);
+      else drawClinchedPill(ctx, mx, ty - 18 - 9);
+    }
 
     // Value
     const right = rowX + rowW - 11;
@@ -282,8 +330,17 @@ export async function buildShareImage({ title, subtitle, rows, kind, dividerAfte
     }
   });
 
+  // Footnote explaining the red x (only when someone is eliminated)
+  if (footnote) {
+    const ny = H - footerH + 12;
+    drawCircleX(ctx, PAD, ny - 1, 12);
+    ctx.fillStyle = C.secondary;
+    ctx.font = `400 11px ${FONT}`;
+    ctx.fillText(footnote, PAD + 18, ny + 9);
+  }
+
   // Footer
-  const fy = H - footerH + 14;
+  const fy = H - 46 + 14;
   ctx.strokeStyle = C.line;
   ctx.lineWidth = 1;
   ctx.beginPath();

@@ -8,13 +8,14 @@ const TAB_SLUGS = {
   "My Lineup": "my-lineup",
   "Standings Race": "standings-race",
   "Used Players": "used-players",
-  About: "about",
+  "League Rules": "league-rules",
   Legend: "legend",
   "League History": "league-history",
   Commissioner: "commissioner",
 };
 
 const TAB_BY_SLUG = Object.fromEntries(Object.entries(TAB_SLUGS).map(([tab, slug]) => [slug, tab]));
+TAB_BY_SLUG.about = "League Rules"; // old bookmarks to the About tab
 
 export function tabFromHash(hash) {
   const slug = String(hash || "").replace(/^#\/?/, "");

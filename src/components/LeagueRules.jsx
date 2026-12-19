@@ -1,53 +1,108 @@
+import { useState } from "react";
 import { signOutUser } from "../lib/firebase";
+import { Icon } from "./Icon";
 
-export function About({ user }) {
-  const section = { marginBottom: "1.25rem" };
-  const heading = { fontSize: 15, fontWeight: 500, marginBottom: 4 };
-  const body = { fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6, margin: 0 };
+// League Rules (the old About tab). Collapsible sections, one open at a
+// time. The values here mirror the code: League Points in src/lib/ranking.js,
+// the season tiebreak order in src/lib/seasonStandings.js, scoring in
+// scripts/syncLiveScores.js.
+const P = { margin: "8px 0 0" };
 
-  return (
-    <div style={{ maxWidth: 480 }}>
-      <div style={section}>
-        <div style={heading}>Format</div>
-        <p style={body}>
-          No head-to-head matchups. Teams compete for the most Weekly Points (i.e., fantasy points) and standings are based on League Points earned across the season.
+export function LeagueRules({ user }) {
+  const [openKey, setOpenKey] = useState("League Points");
+
+  const sections = [
+    {
+      key: "Format",
+      body: (
+        <p style={P}>
+          No head-to-head matchups. Every week, all teams are ranked by their Weekly Points (the fantasy points from their lineup). The League Points earned from those weekly rankings add up across the season, and the team with the most League Points after Week 18 is the champion.
         </p>
-      </div>
-
-      <div style={section}>
-        <div style={heading}>League Points</div>
-        <p style={body}>
-          Each week, teams are ranked by their total Weekly Points. The top half of teams earn League Points — more points for a higher finish, none for the bottom half. Ties in Weekly Points are broken by total touchdowns, then total yards, then total field goals made across your lineup. If teams are still tied after that, they split the League Points. Points accumulate across the season to determine the standings.
+      ),
+    },
+    {
+      key: "League Points",
+      body: (
+        <>
+          <p style={P}>
+            Each week, the top half of teams earn League Points: 1st earns half the number of teams, 2nd one less, and so on down to 1. The bottom half earns 0.
+          </p>
+          <table className="pts">
+            <thead>
+              <tr><th>8 teams</th><th>1st</th><th>2nd</th><th>3rd</th><th>4th</th><th>5th-8th</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>League Points</td><td>4</td><td>3</td><td>2</td><td>1</td><td>0</td></tr>
+            </tbody>
+          </table>
+          <p style={P}>
+            Teams that are still tied after the weekly tiebreakers split the points they share, rounded down. For example, two teams tied for 1st split 4 + 3 and get 3 each.
+          </p>
+        </>
+      ),
+    },
+    {
+      key: "Weekly tiebreakers",
+      body: (
+        <>
+          <p style={P}>If teams tie on Weekly Points, the tie is broken by:</p>
+          <ol>
+            <li>Total touchdowns in the lineup</li>
+            <li>Total yards (passing, rushing and receiving)</li>
+            <li>Total field goals made</li>
+          </ol>
+          <p style={P}>Teams that are still identical split the League Points.</p>
+        </>
+      ),
+    },
+    {
+      key: "Final standings tiebreakers",
+      body: (
+        <>
+          <p style={P}>The season champion is the team with the most League Points after Week 18. If teams are tied, the order is:</p>
+          <ol>
+            <li>Most League Points</li>
+            <li>Most weekly first-place finishes (a tie for first counts for each team)</li>
+            <li>Most total Weekly Points</li>
+            <li>Most season touchdowns</li>
+            <li>Most season yards</li>
+          </ol>
+          <p style={P}>If teams are still tied after that, the commissioner decides.</p>
+        </>
+      ),
+    },
+    {
+      key: "Roster",
+      body: (
+        <p style={P}>
+          Each week, a team's lineup has 9 slots: QB, RB, RB, WR, WR, TE, FLEX (RB/WR/TE), K, DST.
         </p>
-      </div>
-
-      <div style={section}>
-        <div style={heading}>Roster</div>
-        <p style={body}>
-          Each week, a team's lineup consists of 9 slots: QB, RB, RB, WR, WR, TE, FLEX (RB/WR/TE), K, DST.
+      ),
+    },
+    {
+      key: "The one-time rule",
+      body: (
+        <p style={P}>
+          A player can only be used once per team for the entire season. Once you start a player in your lineup, your team cannot select that player again in any future week.
         </p>
-      </div>
-
-      <div style={section}>
-        <div style={heading}>The one-time rule</div>
-        <p style={body}>
-          A player can only be used once per team for the entire season. Once you start a player in your lineup, they cannot be selected again by your team in any future week.
-        </p>
-      </div>
-
-      <div style={section}>
-        <div style={heading}>Lineup Locks</div>
-        <p style={body}>
+      ),
+    },
+    {
+      key: "Lineup locks",
+      body: (
+        <p style={P}>
           A player becomes locked in your lineup at the moment their NFL game kicks off. Locked players cannot be swapped or removed. Players can be freely changed at any time before their game starts.
         </p>
-      </div>
-
-      <div style={section}>
-        <div style={heading}>Scoring</div>
-        <p style={body}>
-          Standard PPR (point-per-reception) scoring is used for passing, rushing, and receiving statistics. Kickers and Defense/Special Teams are scored using the values below.
-        </p>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 8 }}>
+      ),
+    },
+    {
+      key: "Scoring",
+      body: (
+        <>
+          <p style={P}>
+            Standard PPR (point-per-reception) scoring is used for passing, rushing, and receiving statistics. Kickers and Defense/Special Teams are scored using the values below.
+          </p>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 8 }}>
           <tbody>
             <tr style={{ borderBottom: "0.5px solid var(--border)" }}>
               <td style={{ padding: 8, fontWeight: 500, color: "var(--text-secondary)" }}>Category</td>
@@ -113,14 +168,47 @@ export function About({ user }) {
             <tr><td style={{ padding: 8 }}>Points allowed: 35+</td><td style={{ padding: 8, textAlign: "right" }}>-4</td></tr>
           </tbody>
         </table>
-      </div>
-
-      <div style={section}>
-        <div style={heading}>Team management</div>
-        <p style={body}>
+        </>
+      ),
+    },
+    {
+      key: "Payouts",
+      body: (
+        <p style={P}>
+          <strong style={{ color: "var(--text-primary)" }}>$20 buy-in per team. Winner take all:</strong> the champion (first place in the final standings) wins the whole pot, which is $20 times the number of teams. There are no weekly or runner-up prizes.
+        </p>
+      ),
+    },
+    {
+      key: "Team management",
+      body: (
+        <p style={P}>
           Each team is owned by one person, signed in with a Google account. Team rosters and lineups are tied to that account.
         </p>
-      </div>
+      ),
+    },
+  ];
+
+  return (
+    <div style={{ maxWidth: 480 }}>
+      <h2 style={{ fontSize: 20, margin: "0 0 12px", fontWeight: 600, textAlign: "left" }}>League Rules</h2>
+
+      {sections.map((sec) => {
+        const open = openKey === sec.key;
+        return (
+          <div key={sec.key} className={`rules-sec${open ? " open" : ""}`}>
+            <button
+              className="rules-head"
+              aria-expanded={open}
+              onClick={() => setOpenKey(open ? null : sec.key)}
+            >
+              <span>{sec.key}</span>
+              <Icon name={open ? "chevron-up" : "chevron-down"} style={{ color: "var(--text-muted)" }} />
+            </button>
+            {open && <div className="rules-body">{sec.body}</div>}
+          </div>
+        );
+      })}
 
       {user && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: "1.5rem" }}>
