@@ -1,0 +1,25 @@
+name: Position trends report
+
+# Manual, read-only. Points per start by position, per week, across the
+# whole league. Writes nothing; results show in the run's Summary page.
+on:
+  workflow_dispatch:
+    inputs:
+      through_week:
+        description: "Last week to include (blank = completed weeks only)"
+        required: false
+        default: ""
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install firebase-admin
+      - run: node scripts/positionTrends.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          THROUGH_WEEK: ${{ inputs.through_week }}
