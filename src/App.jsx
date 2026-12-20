@@ -17,6 +17,7 @@ import { Legend } from "./components/Legend";
 import { LeagueHistory } from "./components/LeagueHistory";
 import { ChampionPopup } from "./components/ChampionPopup";
 import { AuthLoading } from "./components/AuthLoading";
+import { InstallHelper } from "./components/InstallHelper";
 import { BottomNav } from "./components/BottomNav";
 import { MoreMenu } from "./components/MoreMenu";
 import { LeagueDataProvider } from "./components/LeagueDataProvider";
@@ -120,6 +121,7 @@ function App() {
         }}
       >
         <Logo />
+        <InstallHelper />
         {!user && (
           <div style={{ textAlign: "center" }}>
             <button onClick={signInWithGoogle}>Sign in with Google</button>
