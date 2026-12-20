@@ -303,3 +303,24 @@ html.xmas body { background: transparent; }
 .score-v { font-weight: 700; font-variant-numeric: tabular-nums; }
 .score-v.neg { color: #b3382c; }
 @media (prefers-color-scheme: dark) { .score-v.neg { color: #ff8a7a; } }
+/* League Stats: position trends chart */
+.pt-seg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 10px 0 8px; }
+.pt-seg button { min-height: 0; padding: 6px 0; font-size: 12.5px; border-radius: 9px; }
+.pt-seg button.on { background: var(--text-primary); color: var(--surface-0); border-color: var(--text-primary); font-weight: 600; }
+.pt-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.pt-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.pt-grid { stroke: #e7e7e7; stroke-width: 1; }
+.pt-axis { font-size: 9px; fill: var(--text-secondary); }
+.pt-sel { stroke: var(--text-muted); stroke-width: 1; opacity: 0.5; }
+.pt-ref { stroke: var(--text-secondary); }
+.pt-QB { stroke: #257de0; fill: #257de0; } .pt-RB { stroke: #f47230; fill: #f47230; } .pt-WR { stroke: #00b894; fill: #00b894; }
+.pt-TE { stroke: #f2a600; fill: #f2a600; } .pt-K { stroke: #ee7fac; fill: #ee7fac; } .pt-DST { stroke: #008a17; fill: #008a17; }
+.pt-mine { stroke: #6a4ce2; fill: #6a4ce2; }
+path.pt-QB, path.pt-RB, path.pt-WR, path.pt-TE, path.pt-K, path.pt-DST, path.pt-mine { fill: none; }
+.pt-dot { stroke: var(--surface-0); stroke-width: 1.5; }
+@media (prefers-color-scheme: dark) {
+  .pt-grid { stroke: #303030; }
+  .pt-QB { stroke: #338ced; fill: #338ced; } .pt-RB { stroke: #e76624; fill: #e76624; } .pt-WR { stroke: #00a888; fill: #00a888; }
+  .pt-TE { stroke: #d28e05; fill: #d28e05; } .pt-K { stroke: #e24d8b; fill: #e24d8b; } .pt-DST { stroke: #0aac23; fill: #0aac23; }
+  .pt-mine { stroke: #9887ef; fill: #9887ef; }
+}

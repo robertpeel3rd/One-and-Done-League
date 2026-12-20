@@ -7,6 +7,7 @@ const ICONS = {
   Teams: "users",
   "My Lineup": "list",
   "Used Players": "history",
+  "League Stats": "chart-line",
   "League Rules": "info-circle",
   Commissioner: "shield",
   More: "dots",

@@ -8,6 +8,7 @@ const TAB_SLUGS = {
   "My Lineup": "my-lineup",
   "Standings Race": "standings-race",
   "Used Players": "used-players",
+  "League Stats": "league-stats",
   "League Rules": "league-rules",
   Legend: "legend",
   "League History": "league-history",

@@ -12,6 +12,7 @@ import { DetailedScoring } from "./components/DetailedScoring";
 import { UsedPlayers } from "./components/UsedPlayers";
 import { CommissionerTab } from "./components/CommissionerTab";
 import { LeagueRules } from "./components/LeagueRules";
+import { LeagueStats } from "./components/LeagueStats";
 import { Legend } from "./components/Legend";
 import { LeagueHistory } from "./components/LeagueHistory";
 import { ChampionPopup } from "./components/ChampionPopup";
@@ -24,7 +25,7 @@ import { signInWithGoogle } from "./lib/firebase";
 import { tabFromHash, hashForTab } from "./lib/tabRoute";
 
 const MAIN_TABS = ["Standings", "Weekly Scoring", "Detailed Scoring", "My Lineup", "More"];
-const MORE_OPTIONS = ["Used Players", "League History", "League Rules", "Legend"];
+const MORE_OPTIONS = ["Used Players", "League Stats", "League History", "League Rules", "Legend"];
 
 function App() {
   const { user, loading } = useAuth();
@@ -138,6 +139,7 @@ function App() {
                 {activeTab === "Detailed Scoring" && <DetailedScoring myTeamId={team.id} />}
                 {activeTab === "My Lineup" && <RosterBuilder team={team} />}
                 {activeTab === "Used Players" && <UsedPlayers team={team} />}
+                {activeTab === "League Stats" && <LeagueStats myTeamId={team.id} />}
                 {activeTab === "League History" && <LeagueHistory />}
                 {activeTab === "League Rules" && <LeagueRules user={user} />}
                 {activeTab === "Legend" && <Legend />}
