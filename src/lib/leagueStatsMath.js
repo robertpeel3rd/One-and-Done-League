@@ -114,6 +114,7 @@ export function computePickQuality({ teams, lineups, players, scoresByPlayer, la
       if (pid && (!firstUse.has(pid) || firstUse.get(pid) > l.week)) firstUse.set(pid, l.week);
     }));
     let n = 0, rankSum = 0, best = 0;
+    const byPos = {};
     ls.forEach((l) => {
       const starters = Object.values(l.slots || {}).filter(Boolean);
       const startSet = new Set(starters);
@@ -131,10 +132,33 @@ export function computePickQuality({ teams, lineups, players, scoresByPlayer, la
         n += 1;
         rankSum += rank;
         if (rank === 1) best += 1;
+        const b = byPos[pos] || (byPos[pos] = { n: 0, rankSum: 0, best: 0 });
+        b.n += 1;
+        b.rankSum += rank;
+        if (rank === 1) b.best += 1;
       });
     });
-    return { team: t, starts: n, avgRank: n ? rankSum / n : null, bestPct: n ? (best / n) * 100 : null };
+    return { team: t, starts: n, avgRank: n ? rankSum / n : null, bestPct: n ? (best / n) * 100 : null, byPos };
   });
   rows.sort((a, b) => (a.avgRank ?? 99) - (b.avgRank ?? 99));
   return rows;
+}
+
+// Per position: a team's avg rank / best-pick % next to the league's (all
+// teams' starts at that position pooled).
+export function pickQualityByPosition(rows, team) {
+  const league = {};
+  rows.forEach((r) => Object.entries(r.byPos).forEach(([pos, b]) => {
+    const l = league[pos] || (league[pos] = { n: 0, rankSum: 0, best: 0 });
+    l.n += b.n; l.rankSum += b.rankSum; l.best += b.best;
+  }));
+  return STAT_POSITIONS.filter((p) => league[p]).map((pos) => {
+    const m = team.byPos[pos], l = league[pos];
+    return {
+      pos,
+      avgRank: m && m.n ? m.rankSum / m.n : null,
+      leagueAvg: l.rankSum / l.n,
+      bestPct: m && m.n ? (m.best / m.n) * 100 : null,
+    };
+  });
 }

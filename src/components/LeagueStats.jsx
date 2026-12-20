@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useLeagueData } from "../lib/leagueDataContext";
 import { useCurrentWeek } from "../lib/useCurrentWeek";
 import { TREND_POSITIONS, computePositionTrends, lastCompletedWeek } from "../lib/positionTrends";
-import { computeDryPowder, computePickQuality, STAT_POSITIONS } from "../lib/leagueStatsMath";
+import { computeDryPowder, computePickQuality, pickQualityByPosition, STAT_POSITIONS } from "../lib/leagueStatsMath";
 import { useOwnerFirstNames } from "../lib/useOwnerFirstNames";
 import { Icon } from "./Icon";
 import { Loading } from "./Loading";
@@ -262,19 +262,59 @@ function PickQuality({ myTeamId }) {
     () => computePickQuality({ teams, lineups, players, scoresByPlayer, lastWeek }),
     [teams, lineups, players, scoresByPlayer, lastWeek]
   );
+  const [openTeam, setOpenTeam] = useState(null);
   if (lastWeek < 1) return <p className="ls-empty">Pick quality starts after Week 1 is complete.</p>;
+
+  const sel = openTeam && rows.find((r) => r.team.id === openTeam);
+  if (sel) {
+    const place = rows.indexOf(sel) + 1;
+    return (
+      <div>
+        <button className="ls-back" onClick={() => setOpenTeam(null)}>
+          <Icon name="arrow-left" /> All teams
+        </button>
+        <div className="ls-detail-h">{sel.team.name}</div>
+        <p className="ls-sub">
+          Avg rank {sel.avgRank === null ? "\u2013" : sel.avgRank.toFixed(1)} · {place} of {rows.length} · Weeks 1–{lastWeek}
+        </p>
+        <div className="ls-pqp ls-pqp-head"><span>Pos</span><span>Your avg rank</span><span>League avg</span><span>vs league</span><span>Best pick</span></div>
+        {pickQualityByPosition(rows, sel).map((r) => {
+          const d = r.avgRank === null ? null : r.leagueAvg - r.avgRank;
+          return (
+            <div className="ls-pqp" key={r.pos}>
+              <b>{r.pos}</b>
+              <em>{r.avgRank === null ? "\u2013" : r.avgRank.toFixed(1)}</em>
+              <em className="lg">{r.leagueAvg.toFixed(1)}</em>
+              {d === null ? <small /> : (
+                <small className={d >= 0 ? "ls-up" : "ls-dn"}>
+                  {d >= 0 ? "\u25B2" : "\u25BC"} {Math.abs(d).toFixed(1)}
+                </small>
+              )}
+              <em>{r.bestPct === null ? "\u2013" : `${Math.round(r.bestPct)}%`}</em>
+            </div>
+          );
+        })}
+        <div className="ls-info">
+          Lower rank is better. Each position is compared with the league average at that position, because ranks run higher at deep positions (there are many more WRs than kickers). A green arrow means this team picked better than the league average there. FLEX starts count under the player's real position.
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <p className="ls-sub">How each start ranked among the players that team still had available. Weeks 1–{lastWeek}.</p>
-      <div className="ls-pq-head"><span /><span>Team</span><span>Avg rank</span><span>Best pick</span></div>
+      <div className="ls-pq-head"><span /><span>Team</span><span>Avg rank</span><span>Best pick</span><span /></div>
       {rows.map((r, i) => (
-        <div key={r.team.id} className={`ls-row ls-pq${r.team.id === myTeamId ? " me" : ""}`}>
+        <button key={r.team.id} className={`ls-row ls-pq${r.team.id === myTeamId ? " me" : ""}`} onClick={() => setOpenTeam(r.team.id)}>
           <i>{i + 1}</i>
           <TeamName team={r.team} ownerNames={ownerNames} />
           <em>{r.avgRank === null ? "\u2013" : r.avgRank.toFixed(1)}</em>
           <em>{r.bestPct === null ? "\u2013" : `${Math.round(r.bestPct)}%`}</em>
-        </div>
+          <Icon name="chevron-right" className="ls-chev" />
+        </button>
       ))}
+      <p className="ls-foot">Tap a team for its breakdown by position</p>
       <HowItWorks>
         Each start is ranked among the players that team still had available at that position that week, not counting players it used in earlier weeks or its other starters that week. Rank 1 means it picked its best available option.
         <br /><b>Avg rank</b>: average across all starts. Lower is better.
