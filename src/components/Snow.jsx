@@ -21,10 +21,42 @@ export function Snow() {
       x: Math.random(),
       y: Math.random(),
       v: 18 + Math.random() * 22,
-      r: 2.6 + Math.random() * 2.4,
+      r: 6 + Math.random() * 4,
       a: 6 + Math.random() * 10,
       p: Math.random() * 6,
+      rot: Math.random() * Math.PI,
+      spin: (0.25 + Math.random() * 0.35) * (Math.random() < 0.5 ? -1 : 1),
     }));
+
+    // A six-armed flake with one V-shaped branch on each arm, drawn as thin
+    // lines: blue on the light page (white would vanish), white on dark.
+    function drawFlake(x, y, r, angle, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.1, r / 6);
+      ctx.lineCap = "round";
+      const b = r * 0.32;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const sin = Math.sin(a), cos = Math.cos(a);
+        const pt = (px, py) => [px * cos - py * sin, px * sin + py * cos];
+        const [ex, ey] = pt(0, -r);
+        const [mx, my] = pt(0, -r * 0.5);
+        const [lx, ly] = pt(-b * 0.8, -r * 0.5 - b * 0.6);
+        const [rx, ry] = pt(b * 0.8, -r * 0.5 - b * 0.6);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(ex, ey);
+        ctx.moveTo(mx, my);
+        ctx.lineTo(lx, ly);
+        ctx.moveTo(mx, my);
+        ctx.lineTo(rx, ry);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
 
     function resize() {
       const dpr = window.devicePixelRatio || 1;
@@ -43,19 +75,9 @@ export function Snow() {
       prev = ts;
       ctx.clearRect(0, 0, w, h);
       flakes.forEach((f) => {
-        const y = ((f.y * h + f.v * t) % (h + 20)) - 10;
+        const y = ((f.y * h + f.v * t) % (h + 30)) - 15;
         const x = f.x * w + f.a * Math.sin(t * 0.9 + f.p);
-        ctx.beginPath();
-        ctx.arc(x, y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-        if (!dark.matches) {
-          // On the light page a plain white flake would vanish, so it gets a
-          // soft blue outline. On the dark page it is simply white.
-          ctx.strokeStyle = "#6fa6dc";
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-        }
+        drawFlake(x, y, f.r, f.rot + f.spin * t, dark.matches ? "#ffffff" : "#6fa6dc");
       });
       raf = requestAnimationFrame(frame);
     }
