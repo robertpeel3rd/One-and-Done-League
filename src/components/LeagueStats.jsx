@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { useLeagueData } from "../lib/leagueDataContext";
 import { useCurrentWeek } from "../lib/useCurrentWeek";
 import { TREND_POSITIONS, computePositionTrends, lastCompletedWeek } from "../lib/positionTrends";
+import { computeDryPowder, computePickQuality, STAT_POSITIONS } from "../lib/leagueStatsMath";
+import { useOwnerFirstNames } from "../lib/useOwnerFirstNames";
+import { Icon } from "./Icon";
 import { Loading } from "./Loading";
 import { LoadError } from "./LoadError";
 
@@ -31,9 +34,9 @@ function linePath(vals, x, y) {
   return d;
 }
 
-export function LeagueStats({ myTeamId }) {
-  const { lineups, players, scoresByPlayer, loading } = useLeagueData();
-  const { week, seasonType, loading: weekLoading, error, retry } = useCurrentWeek();
+function PositionTrends({ myTeamId }) {
+  const { lineups, players, scoresByPlayer } = useLeagueData();
+  const { week, seasonType } = useCurrentWeek();
   const [view, setView] = useState("All");
   const [sel, setSel] = useState(null);
 
@@ -42,9 +45,6 @@ export function LeagueStats({ myTeamId }) {
     () => computePositionTrends({ lineups, players, scoresByPlayer, lastWeek, myTeamId }),
     [lineups, players, scoresByPlayer, lastWeek, myTeamId]
   );
-
-  if (error) return <LoadError message="Couldn't load the current NFL week." onRetry={retry} />;
-  if (loading || weekLoading) return <Loading />;
 
   const n = data.weeks.length;
   const idx = sel === null || sel >= n ? n - 1 : sel;
@@ -75,15 +75,9 @@ export function LeagueStats({ myTeamId }) {
   const latest = n ? data.league[view === "All" ? "QB" : view][idx] : null;
 
   return (
-    <div style={{ maxWidth: 480, textAlign: "left" }}>
-      <h2 style={{ fontSize: 20, margin: 0, fontWeight: 600 }}>League Stats</h2>
-      <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "2px 0 14px" }}>
-        {lastWeek >= 1 ? `Completed weeks through Week ${lastWeek}` : "No completed weeks yet"}
-      </p>
-
-      <h3 style={{ fontSize: 15, margin: 0, fontWeight: 600 }}>Points per start by position</h3>
-      <p style={{ fontSize: 12.5, color: "var(--text-secondary)", margin: "2px 0 0" }}>
-        3-week rolling average{all ? ", all teams" : ""}
+    <div>
+      <p style={{ fontSize: 12.5, color: "var(--text-secondary)", margin: 0 }}>
+        Points per start, 3-week rolling average{all ? ", all teams" : ""}
       </p>
 
       <div className="pt-seg" role="group" aria-label="Position">
@@ -164,6 +158,169 @@ export function LeagueStats({ myTeamId }) {
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+function HowItWorks({ children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="ls-how" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {open ? "Hide how it works" : "How it works"}
+      </button>
+      {open && <div className="ls-info">{children}</div>}
+    </>
+  );
+}
+
+function TeamName({ team, ownerNames }) {
+  return (
+    <span className="ls-team">
+      <b>{team.name}</b>
+      {ownerNames[team.ownerUid] && <small>{ownerNames[team.ownerUid]}</small>}
+    </span>
+  );
+}
+
+function DryPowder({ myTeamId }) {
+  const { teams, lineups, players, scoresByPlayer } = useLeagueData();
+  const { week, seasonType } = useCurrentWeek();
+  const ownerNames = useOwnerFirstNames();
+  const [openTeam, setOpenTeam] = useState(null);
+  const over = seasonType === "post" || seasonType === "off";
+  const data = useMemo(
+    () => (over ? null : computeDryPowder({ teams, lineups, players, scoresByPlayer, currentWeek: week || 0 })),
+    [over, teams, lineups, players, scoresByPlayer, week]
+  );
+
+  if (over) return <p className="ls-empty">The regular season is over, so there's no dry powder left to measure.</p>;
+  if (!data || data.weeks.length === 0)
+    return <p className="ls-empty">Projections for the remaining weeks aren't available yet. They update once a day.</p>;
+
+  const span = data.weeks.length === 1 ? `Week ${data.weeks[0]}` : `Weeks ${data.weeks[0]}–${data.weeks[data.weeks.length - 1]}`;
+  const max = Math.max(...data.rows.map((r) => r.total), 1);
+  const sel = openTeam && data.rows.find((r) => r.team.id === openTeam);
+
+  if (sel) {
+    const place = data.rows.indexOf(sel) + 1;
+    const posMax = Math.max(...STAT_POSITIONS.map((p) => Math.max(sel.byPos[p], data.posAverage[p])), 1);
+    return (
+      <div>
+        <button className="ls-back" onClick={() => setOpenTeam(null)}>
+          <Icon name="arrow-left" /> All teams
+        </button>
+        <div className="ls-detail-h">{sel.team.name}</div>
+        <p className="ls-sub">
+          {Math.round(sel.total)} projected points left · {place} of {data.rows.length} · league avg {Math.round(data.average)}
+        </p>
+        <p className="ls-sub" style={{ marginTop: 6 }}>By position vs league average (black tick)</p>
+        {STAT_POSITIONS.map((p) => {
+          const mine = sel.byPos[p], avg = data.posAverage[p], d = Math.round(mine - avg);
+          return (
+            <div className="ls-pos" key={p}>
+              <span>{p}</span>
+              <div className="ls-bar2">
+                <span style={{ width: `${(mine / posMax) * 100}%` }} />
+                <i style={{ left: `${(avg / posMax) * 100}%` }} />
+              </div>
+              <em>{Math.round(mine)}</em>
+              <small className={d >= 0 ? "ls-up" : "ls-dn"}>{d >= 0 ? "+" : "\u2212"}{Math.abs(d)}</small>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="ls-sub">Projected points your unused players can still score, {span}</p>
+      {data.rows.map((r, i) => (
+        <button key={r.team.id} className={`ls-row ls-dp${r.team.id === myTeamId ? " me" : ""}`} onClick={() => setOpenTeam(r.team.id)}>
+          <i>{i + 1}</i>
+          <TeamName team={r.team} ownerNames={ownerNames} />
+          <span className="ls-bar"><span style={{ width: `${(r.total / max) * 100}%` }} /></span>
+          <em>{Math.round(r.total)}</em>
+          <Icon name="chevron-right" className="ls-chev" />
+        </button>
+      ))}
+      <p className="ls-foot">League average {Math.round(data.average)} · tap a team for its breakdown</p>
+      <HowItWorks>
+        Uses Sleeper's projections for each remaining week, scored with this league's rules. For every team, it builds the best lineup it could still field each week from players it hasn't used yet, using each player once. Players on IR are left out. Updated once a day.
+      </HowItWorks>
+    </div>
+  );
+}
+
+function PickQuality({ myTeamId }) {
+  const { teams, lineups, players, scoresByPlayer } = useLeagueData();
+  const { week, seasonType } = useCurrentWeek();
+  const ownerNames = useOwnerFirstNames();
+  const lastWeek = lastCompletedWeek(week, seasonType);
+  const rows = useMemo(
+    () => computePickQuality({ teams, lineups, players, scoresByPlayer, lastWeek }),
+    [teams, lineups, players, scoresByPlayer, lastWeek]
+  );
+  if (lastWeek < 1) return <p className="ls-empty">Pick quality starts after Week 1 is complete.</p>;
+  return (
+    <div>
+      <p className="ls-sub">How each start ranked among the players that team still had available. Weeks 1–{lastWeek}.</p>
+      <div className="ls-pq-head"><span /><span>Team</span><span>Avg rank</span><span>Best pick</span></div>
+      {rows.map((r, i) => (
+        <div key={r.team.id} className={`ls-row ls-pq${r.team.id === myTeamId ? " me" : ""}`}>
+          <i>{i + 1}</i>
+          <TeamName team={r.team} ownerNames={ownerNames} />
+          <em>{r.avgRank === null ? "\u2013" : r.avgRank.toFixed(1)}</em>
+          <em>{r.bestPct === null ? "\u2013" : `${Math.round(r.bestPct)}%`}</em>
+        </div>
+      ))}
+      <HowItWorks>
+        Each start is ranked among the players that team still had available at that position that week, not counting players it used in earlier weeks or its other starters that week. Rank 1 means it picked its best available option.
+        <br /><b>Avg rank</b>: average across all starts. Lower is better.
+        <br /><b>Best pick</b>: share of starts that were the best available option.
+      </HowItWorks>
+    </div>
+  );
+}
+
+const SECTIONS = [
+  { key: "trends", title: "Position trends", Body: PositionTrends },
+  { key: "powder", title: "Dry powder", Body: DryPowder },
+  { key: "quality", title: "Pick quality", Body: PickQuality },
+];
+
+export function LeagueStats({ myTeamId }) {
+  const { loading } = useLeagueData();
+  const { week, seasonType, loading: weekLoading, error, retry } = useCurrentWeek();
+  const [openKey, setOpenKey] = useState(null);
+
+  if (error) return <LoadError message="Couldn't load the current NFL week." onRetry={retry} />;
+  if (loading || weekLoading) return <Loading />;
+
+  const lastWeek = lastCompletedWeek(week, seasonType);
+  return (
+    <div style={{ maxWidth: 480, textAlign: "left" }}>
+      <h2 style={{ fontSize: 20, margin: 0, fontWeight: 600 }}>League Stats</h2>
+      <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "2px 0 14px" }}>
+        {lastWeek >= 1 ? `Completed weeks through Week ${lastWeek}` : "No completed weeks yet"}
+      </p>
+      {SECTIONS.map(({ key, title, Body }) => {
+        const open = openKey === key;
+        return (
+          <div key={key} className={`rules-sec${open ? " open" : ""}`}>
+            <button className="rules-head" aria-expanded={open} onClick={() => setOpenKey(open ? null : key)}>
+              <span>{title}</span>
+              <Icon name={open ? "chevron-up" : "chevron-down"} style={{ color: "var(--text-muted)" }} />
+            </button>
+            {open && (
+              <div className="ls-body">
+                <Body myTeamId={myTeamId} />
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

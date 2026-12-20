@@ -70,3 +70,13 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/syncLiveScores.js
+
+      # Remaining-week projections for the League Stats "Dry powder" section.
+      # The script itself only does real work once every ~20 hours; other
+      # runs read one small doc and stop. Never fails the sync.
+      - name: Save remaining-week projections (at most daily)
+        if: (!cancelled())
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/syncRemainingProjections.js

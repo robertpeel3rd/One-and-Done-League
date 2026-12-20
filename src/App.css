@@ -324,3 +324,34 @@ path.pt-QB, path.pt-RB, path.pt-WR, path.pt-TE, path.pt-K, path.pt-DST, path.pt-
   .pt-TE { stroke: #d28e05; fill: #d28e05; } .pt-K { stroke: #e24d8b; fill: #e24d8b; } .pt-DST { stroke: #0aac23; fill: #0aac23; }
   .pt-mine { stroke: #9887ef; fill: #9887ef; }
 }
+/* League Stats sections */
+.ls-body { padding: 8px 12px 14px; }
+.ls-sub { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 8px; }
+.ls-empty { font-size: 13px; color: var(--text-secondary); margin: 4px 0; }
+.ls-foot { font-size: 11.5px; color: var(--text-muted); margin: 6px 2px 0; }
+.ls-how { min-height: 0; padding: 0; border: none; background: none; font-size: 12.5px; color: var(--text-accent); margin-top: 8px; }
+.ls-info { font-size: 12.5px; color: var(--text-secondary); background: var(--surface-1); border-radius: 8px; padding: 8px 10px; margin-top: 6px; line-height: 1.55; }
+.ls-row { width: 100%; display: grid; align-items: center; gap: 8px; padding: 6px 8px; margin-bottom: 3px; min-height: 0; border: none; border-radius: 9px; background: var(--surface-1); text-align: left; font-size: 13px; color: var(--text-primary); }
+.ls-row.me { outline: 1.5px solid #257de0; outline-offset: -1.5px; }
+.ls-row i { font-style: normal; font-size: 12px; color: var(--text-secondary); text-align: center; }
+.ls-row em { font-style: normal; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.ls-team { min-width: 0; }
+.ls-team b { display: block; font-weight: 500; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-team small { font-size: 10.5px; color: var(--text-muted); }
+.ls-dp { grid-template-columns: 20px minmax(0, 1fr) 64px 34px 12px; }
+.ls-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.ls-bar span { display: block; height: 100%; background: #257de0; }
+.ls-chev { color: var(--text-muted); font-size: 13px; }
+.ls-pq, .ls-pq-head { grid-template-columns: 20px minmax(0, 1fr) 58px 62px; }
+.ls-pq-head { display: grid; gap: 8px; font-size: 10.5px; color: var(--text-muted); padding: 0 8px 4px; }
+.ls-pq-head span:nth-child(n+3) { text-align: right; }
+.ls-back { display: inline-flex; align-items: center; gap: 5px; min-height: 0; padding: 0; border: none; background: none; font-size: 13px; color: var(--text-accent); margin-bottom: 6px; }
+.ls-detail-h { font-size: 16px; font-weight: 700; }
+.ls-pos { display: grid; grid-template-columns: 34px 1fr 36px 34px; gap: 8px; align-items: center; padding: 5px 0; border-top: 0.5px solid var(--border); font-size: 13px; }
+.ls-pos em { font-style: normal; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.ls-pos small { font-size: 11px; text-align: right; font-weight: 600; }
+.ls-bar2 { position: relative; height: 8px; background: var(--border); border-radius: 4px; }
+.ls-bar2 span { display: block; height: 100%; background: #257de0; border-radius: 4px; }
+.ls-bar2 i { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text-primary); }
+.ls-up { color: #1c7c43; } .ls-dn { color: #b3382c; }
+@media (prefers-color-scheme: dark) { .ls-up { color: #5fcf8a; } .ls-dn { color: #ff8a7a; } .ls-row.me { outline-color: #338ced; } }
