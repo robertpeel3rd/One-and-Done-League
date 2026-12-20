@@ -93,13 +93,13 @@ export function Logo() {
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: "0.5rem", marginTop: hat ? 12 : 0 }}>
+    <div className="app-logo" style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: "0.5rem", marginTop: hat ? 12 : 0 }}>
       <svg width="64" height="64" viewBox="0 0 80 80" style={{ overflow: "visible" }}>
         <circle cx="40" cy="40" r="37" fill="var(--bg-accent)" stroke="var(--text-accent)" strokeWidth="2" />
         <Ball phi={phi} />
         {hat && <SantaHat />}
       </svg>
-      <div style={{ textAlign: "center", marginTop: 2 }}>
+      <div className="logo-text" style={{ textAlign: "center", marginTop: 2 }}>
         <div style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.2 }}>One &amp; Done</div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 2 }}>
           <div style={{ width: 24, height: 2, background: "var(--text-accent)" }} />

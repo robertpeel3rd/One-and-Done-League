@@ -194,6 +194,18 @@ a {
 html.xmas { background: var(--surface-0); }
 html.xmas body { background: transparent; }
 
+/* The snow canvas sits behind everything, so any text on a see-through box
+   would show flakes behind it. In Christmas week, give every block of text
+   a solid page-colored background so flakes only show in the header art,
+   the gaps between blocks and the side margins. :where() keeps this at the
+   lowest priority: anything that already has its own color (cards, pills,
+   banners, highlighted rows) keeps it. */
+:where(html.xmas .app-col > :not(.tab-content):not(.app-logo)),
+:where(html.xmas .tab-content > :not(div)),
+:where(html.xmas .tab-content > * > *),
+:where(html.xmas .logo-text) { background: var(--surface-0); }
+html.xmas .rules-link { background: var(--surface-0); }
+
 /* Champion visuals: trophies, banner, popup, League History */
 .trophies { display: inline-flex; align-items: center; gap: 1px; margin-left: 5px; color: #b7791f; vertical-align: -1px; }
 .trophies-count { font-size: 11px; font-weight: 700; margin-left: 2px; }

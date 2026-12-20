@@ -111,6 +111,7 @@ function App() {
     <LeagueDataProvider enabled={Boolean(user)}>
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", position: "relative" }}>
       <div
+        className="app-col"
         style={{
           maxWidth: 480,
           margin: "0 auto",
@@ -134,7 +135,7 @@ function App() {
             <TeamSetup user={user} onTeamReady={setTeam} />
 
             {team && (
-              <div style={{ marginTop: "1.25rem" }}>
+              <div className="tab-content" style={{ marginTop: "1.25rem" }}>
                 {activeTab === "Standings" && <Standings myTeamId={team.id} onOpenRace={() => goToTab("Standings Race")} onOpenRules={() => goToTab("League Rules")} />}
                 {activeTab === "Standings Race" && <StandingsRace myTeamId={team.id} onBack={() => goToTab("Standings")} />}
                 {activeTab === "Weekly Scoring" && <WeeklyScoring myTeamId={team.id} />}
