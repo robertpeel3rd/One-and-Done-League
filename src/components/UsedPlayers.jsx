@@ -170,7 +170,7 @@ export function UsedPlayers({ team }) {
                 fontSize: 12,
                 minHeight: 0,
                 borderRadius: "var(--radius)",
-                background: sortBy === opt.key ? "var(--text-primary)" : "transparent",
+                background: sortBy === opt.key ? "var(--text-primary)" : "var(--surface-0)",
                 color: sortBy === opt.key ? "var(--surface-2)" : "var(--text-secondary)",
                 border: sortBy === opt.key ? "none" : "0.5px solid var(--border-strong)",
                 fontWeight: sortBy === opt.key ? 500 : 400,

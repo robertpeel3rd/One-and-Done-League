@@ -8,7 +8,7 @@ import { LivePill, UsedPill } from "./Pills";
 function Section({ title, children }) {
   return (
     <div style={{ marginBottom: 14 }}>
-      <div style={{ fontSize: 12, color: "var(--text-secondary)", letterSpacing: 0.2, margin: "0 2px 4px" }}>{title}</div>
+      <div className="xs" style={{ fontSize: 12, color: "var(--text-secondary)", letterSpacing: 0.2, margin: "0 2px 4px" }}>{title}</div>
       <div
         style={{
           background: "var(--surface-1)",

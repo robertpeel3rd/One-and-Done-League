@@ -194,16 +194,16 @@ a {
 html.xmas { background: var(--surface-0); }
 html.xmas body { background: transparent; }
 
-/* The snow canvas sits behind everything, so any text on a see-through box
-   would show flakes behind it. In Christmas week, give every block of text
-   a solid page-colored background so flakes only show in the header art,
-   the gaps between blocks and the side margins. :where() keeps this at the
-   lowest priority: anything that already has its own color (cards, pills,
-   banners, highlighted rows) keeps it. */
-:where(html.xmas .app-col > :not(.tab-content):not(.app-logo)),
-:where(html.xmas .tab-content > :not(div)),
-:where(html.xmas .tab-content > * > *),
+/* The snow canvas sits behind everything. In Christmas week, Holiday.jsx marks
+   every piece of text that has no colored box behind it with class "xs";
+   those, plus cards, get a solid page-colored background so flakes never
+   show behind text but still show in the gaps between blocks. :where() keeps
+   this at the lowest priority, so anything with its own color keeps it. */
+:where(html.xmas .xs),
+:where(html.xmas .tab-content [style*="border-radius"]),
+:where(html.xmas .tab-content .rules-sec),
 :where(html.xmas .logo-text) { background: var(--surface-0); }
+@media (prefers-color-scheme: dark) { html.xmas .install-card { background: #131e2a; } }
 html.xmas .rules-link { background: var(--surface-0); }
 
 /* Champion visuals: trophies, banner, popup, League History */

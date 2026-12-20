@@ -216,7 +216,7 @@ export function LeagueRules({ user }) {
       {user && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: "1.5rem" }}>
           <img src={user.photoURL} alt="" style={{ width: 28, height: 28, borderRadius: "50%" }} />
-          <span style={{ fontSize: 14 }}>{user.displayName}</span>
+          <span className="xs" style={{ fontSize: 14 }}>{user.displayName}</span>
           <button onClick={signOutUser}>Sign out</button>
         </div>
       )}
